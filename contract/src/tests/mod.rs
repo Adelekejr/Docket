@@ -1,8 +1,11 @@
 mod accounting;
+mod auth;
 mod expired;
 mod fixture;
 mod machine;
 mod matrix;
 mod pay;
+mod random_walk;
 mod rejections;
+mod security;
 mod transitions;
