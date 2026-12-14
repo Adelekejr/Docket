@@ -5,3 +5,4 @@ design-reference/
 node_modules/
 target/
 .next/
+test_snapshots/
