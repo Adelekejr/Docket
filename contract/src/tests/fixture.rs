@@ -289,6 +289,41 @@ impl Fx {
     }
 }
 
+#[derive(Debug, Eq, PartialEq)]
+pub struct Snapshot {
+    invoices: StdVec<Invoice>,
+    bookings: StdVec<u32>,
+    total_held: i128,
+    balances: [i128; 4],
+    last_booking: Option<(u32, u32)>,
+}
+
+impl Fx {
+    pub fn snapshot(&self) -> Snapshot {
+        let count = self.c.invoice_count();
+        Snapshot {
+            invoices: (1..=count).map(|id| self.inv(id)).collect(),
+            bookings: (1..=count).map(|id| self.c.bookings(&id).len()).collect(),
+            total_held: self.total_held(),
+            balances: [
+                self.contract_bal(),
+                self.bal(&self.payer),
+                self.bal(&self.other),
+                self.bal(&self.merchant),
+            ],
+            last_booking: self.c.last_booking(),
+        }
+    }
+
+    /// Asserts that `call` fails with `expected` and changes nothing.
+    pub fn rejects<T: core::fmt::Debug>(&self, expected: Fail, call: impl FnOnce() -> R<T>) {
+        let before = self.snapshot();
+        assert_eq!(call().unwrap_err(), expected);
+        assert_eq!(self.snapshot(), before);
+        self.assert_invariants();
+    }
+}
+
 pub fn max_batch() -> usize {
     MAX_BOOK_BATCH as usize
 }
