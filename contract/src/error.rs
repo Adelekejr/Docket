@@ -12,5 +12,11 @@ pub enum Error {
     WrongState = 6,
     WrongPayer = 7,
     PastDueDate = 8,
-    Overflow = 9,
+    LatePayment = 9,
+    DuplicateEvent = 10,
+    ExceedsUnaccounted = 11,
+    BatchTooLarge = 12,
+    NotYetExpired = 13,
+    NothingHeld = 14,
+    Overflow = 15,
 }

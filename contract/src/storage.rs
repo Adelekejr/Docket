@@ -1,4 +1,4 @@
-use soroban_sdk::{contracttype, Address, Env, Vec};
+use soroban_sdk::{contracttype, Address, BytesN, Env, Vec};
 
 use crate::error::Error;
 use crate::types::{Booking, Invoice};
@@ -13,8 +13,10 @@ enum Key {
     Token,
     InvoiceCount,
     TotalHeld,
+    LastBooking,
     Invoice(u64),
     Bookings(u64),
+    Seen(BytesN<32>, u32),
 }
 
 fn bump_instance(env: &Env) {
@@ -101,6 +103,36 @@ pub fn bookings(env: &Env, id: u64) -> Vec<Booking> {
         }
         None => Vec::new(env),
     }
+}
+
+pub fn extend_invoice(env: &Env, id: u64) -> Result<(), Error> {
+    invoice(env, id)?;
+    let key = Key::Bookings(id);
+    if env.storage().persistent().has(&key) {
+        bump_persistent(env, &key);
+    }
+    bump_instance(env);
+    Ok(())
+}
+
+pub fn is_seen(env: &Env, tx_hash: &BytesN<32>, event_index: u32) -> bool {
+    env.storage()
+        .persistent()
+        .has(&Key::Seen(tx_hash.clone(), event_index))
+}
+
+pub fn mark_seen(env: &Env, tx_hash: &BytesN<32>, event_index: u32) {
+    let key = Key::Seen(tx_hash.clone(), event_index);
+    env.storage().persistent().set(&key, &());
+    bump_persistent(env, &key);
+}
+
+pub fn last_booking(env: &Env) -> Option<(u32, u32)> {
+    env.storage().instance().get(&Key::LastBooking)
+}
+
+pub fn set_last_booking(env: &Env, cursor: (u32, u32)) {
+    env.storage().instance().set(&Key::LastBooking, &cursor);
 }
 
 pub fn push_booking(env: &Env, id: u64, booking: Booking) {

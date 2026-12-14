@@ -47,3 +47,15 @@ pub struct Booking {
     pub tx_hash: Option<BytesN<32>>,
     pub event_index: Option<u32>,
 }
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BookEntry {
+    pub id: u64,
+    pub amount: i128,
+    pub from: Address,
+    pub paid_at: u64,
+    pub tx_hash: BytesN<32>,
+    pub ledger: u32,
+    pub event_index: u32,
+}
