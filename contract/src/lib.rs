@@ -149,7 +149,7 @@ impl Docket {
         let total = moved_total(storage::total_held(&env)?, &inv, &step.next)?;
         token::TokenClient::new(&env, &token).transfer(
             &payer,
-            &env.current_contract_address(),
+            env.current_contract_address(),
             &amount,
         );
         inv.payer = Some(payer.clone());

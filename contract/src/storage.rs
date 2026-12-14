@@ -142,3 +142,28 @@ pub fn push_booking(env: &Env, id: u64, booking: Booking) {
     env.storage().persistent().set(&key, &list);
     bump_persistent(env, &key);
 }
+
+#[cfg(test)]
+pub fn clear_instance(env: &Env) {
+    let s = env.storage().instance();
+    for key in [
+        Key::Merchant,
+        Key::Token,
+        Key::InvoiceCount,
+        Key::TotalHeld,
+        Key::LastBooking,
+    ] {
+        s.remove(&key);
+    }
+}
+
+#[cfg(test)]
+pub fn stored_parties(env: &Env) -> (Address, Address) {
+    (merchant(env).expect("merchant"), token(env).expect("token"))
+}
+
+#[cfg(test)]
+pub fn invoice_ttl(env: &Env, id: u64) -> u32 {
+    use soroban_sdk::testutils::storage::Persistent as _;
+    env.storage().persistent().get_ttl(&Key::Invoice(id))
+}
