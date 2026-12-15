@@ -64,7 +64,7 @@ Done:
   - strays: plain-contract transfer `a0a6d48c41c038d8e815de9c4653971dcce204fc78e4a69dce5f290e37a952a3` (NoInvoiceId) and W transfer after due date `21eb4ffd57f31e78d54e60f445575a5104b736b31a67169a060f95d48463fa15` (LatePayment), both classified as strays; return_stray `cbc0bc74e85dee32897beb9b1a768f38c50cd206b544e6b87f2b08345e2d616e`, unaccounted back to 0.
 - `demo-w-payment` plus `keeper-book`, on instance `CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q` (demo merchant, deploy `05a758a87ebfc38256f3e19cdd5dfe6b40a87105c1ebf9bc09e6477c5e9ca6b2`), INV 1 Northwind Print 4 XLM (create `20a0a5c6a00f03604ed641f7db2396fe72235bbc6a6fb1e3e83c5b24e43c6857`): W transfer `d058bb5dd7b8dc91efc82018fd222f4cc13ed4df71444ea1a8e223eda594a2ed`, keeper `book` `368f29f1cb62c43fdb3a13598fc8457ae40b732a9df1f2f37ac8b2e6c3509826`, read back Paid with one `Book` booking. A separate instance was used because the keeper would book the aging deposit on the demo instance; `keeper-book` refuses the demo instance until the aging invoice is expired.
 - README holds the W-payment steps (script and stellar-cli). `.env.example` lists the two public variables.
-In progress: aging finish. Runs after Fri 18 Dec 2026 08:28:50 WAT: `npm run seed-aging -- finish`, with a correct `DOCKET_MERCHANT_SECRET`.
+In progress: aging finish. Runs after Fri 18 Dec 2026 08:28:50 WAT: `npm run seed-aging -- finish`, with `DOCKET_MERCHANT_SECRET` (checked 15 Dec 08:47 WAT in a new session: it derives the merchant `GC7YH63J...H2AT`).
 Next: Phase 3 (on Hammed's go-ahead).
 Tests run:
 - `cargo test` (contract) -> 96 passed, 0 failed. `cargo fmt --check` clean. `cargo clippy --all-targets -- -D warnings` clean.
@@ -79,7 +79,5 @@ Deviations from CLAUDE.md:
 - Phase tag skipped, as you asked.
 Open questions for Hammed:
 - Horizon fallback: accept "RPC window only" (dashboard must be opened at least weekly, and older unbooked deposits show as a clear error), or should I look for another history source?
-- `DOCKET_MERCHANT_SECRET` in this session still differs from the real key: env changes only load in a new session. Please check it in a new session before 18 Dec; the aging finish needs it.
 Not verified:
 - Browser deploy and Freighter signing (Phase 3).
-- The environment variable fix (see above).
