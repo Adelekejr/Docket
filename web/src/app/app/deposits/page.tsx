@@ -1,0 +1,77 @@
+"use client";
+
+import { TESTNET } from "@docket/client/config";
+import s from "@/components/app/app.module.css";
+import d from "@/components/app/dash.module.css";
+import { ActionResult } from "@/components/app/ActionResult";
+import { Hash } from "@/components/app/ProofInspector";
+import { UnbookedBar } from "@/components/app/UnbookedBar";
+import { buttonClass } from "@/components/ui/button";
+import { Notice, Skeleton } from "@/components/ui/States";
+import { formatXlm, shortKey } from "@/lib/format";
+import { STRAY_REASON } from "@/lib/invoices";
+import { useSession } from "@/lib/session";
+
+/** Unmatched deposits: money the contract holds that no invoice owns, and how to send it back. */
+export default function Deposits() {
+  const { merchant, keeper, load, run } = useSession();
+  if (!merchant) {
+    return <Notice title="No merchant yet">Start Judge Mode or connect Freighter on the Invoices page.</Notice>;
+  }
+  const unaccounted = load.status === "ready" ? load.unaccounted : null;
+  return (
+    <>
+      <div className={s.head}><div><span className="label">Unmatched deposits</span><h1 style={{ marginTop: 8 }}>Deposits</h1></div></div>
+      <div className={d.mets} style={{ gridTemplateColumns: "1fr 2fr" }}>
+        <div className={`${d.met} ${d.metInk}`}>
+          <div className={d.metTop}><span className="label">Unallocated in the contract</span></div>
+          <div className={d.metVal}>{unaccounted === null ? <Skeleton w={140} h={34} style={{ opacity: 0.2 }} /> : <>{formatXlm(unaccounted)} <small>XLM</small></>}</div>
+          <p className={d.metNote}>Balance minus everything held for invoices. Only this can be returned.</p>
+        </div>
+        <div className={`${d.met} ${d.card}`}>
+          <div className={d.metTop}><span className="label">Why deposits end up here</span></div>
+          <p className="muted" style={{ fontSize: 14, marginTop: 12 }}>
+            Sent without an invoice number, to an unknown invoice, after the due date, from a second wallet, or into an invoice that was already closed. A payment to an invoice address that was not booked before the invoice expired lands here too. The keeper finds them by reading the last ~7 days of the chain.
+          </p>
+        </div>
+      </div>
+      <UnbookedBar />
+      <section className={`${d.card} ${d.list}`} aria-label="Unmatched deposits">
+        <div className={d.table}>
+          {keeper.status === "Scanning" && keeper.strays.length === 0 ? (
+            <div style={{ padding: 16, display: "grid", gap: 10 }}><Skeleton h={18} /><Skeleton h={18} w="80%" /></div>
+          ) : keeper.strays.length === 0 ? (
+            <p className={d.empty}>No unmatched deposits in the last ~7 days.</p>
+          ) : (
+            keeper.strays.map((st) => {
+              const key = `return:${st.event.txHash}:${st.event.eventIndex}`;
+              const capped = unaccounted !== null && st.event.amount > unaccounted;
+              return (
+                <div key={key} className={d.tr} style={{ gridTemplateColumns: "minmax(0,1.4fr) 120px minmax(0,1fr) auto" }}>
+                  <span>
+                    <b style={{ display: "block" }}>{STRAY_REASON[st.reason] ?? st.reason}</b>
+                    <span className="label">{st.event.toMuxedId === null ? "no invoice number" : `invoice ${st.event.toMuxedId}`} · from {shortKey(st.event.from)}</span>
+                  </span>
+                  <span className="mono">{formatXlm(st.event.amount)} XLM</span>
+                  <Hash hash={st.event.txHash} />
+                  <button
+                    type="button"
+                    className={buttonClass("ink", "small")}
+                    disabled={capped}
+                    title={capped ? "More than the contract holds unallocated." : undefined}
+                    onClick={() => void run(key, (c, signer) => c.returnStray(signer, TESTNET.token, st.event.amount, st.event.from))}
+                  >
+                    Return to sender
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+        <div style={{ padding: "12px 8px 4px" }}>
+          <ActionResult only={keeper.strays.map((st) => `return:${st.event.txHash}:${st.event.eventIndex}`)} />
+        </div>
+      </section>
+    </>
+  );
+}

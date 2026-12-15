@@ -20,7 +20,7 @@ export interface KeeperPorts {
 export class UserDeclined extends Error {}
 
 export const HISTORY_TOO_OLD =
-  "History older than about 7 days cannot be scanned yet. Payments sent before then are not shown.";
+  "History older than about 7 days cannot be scanned. Unbooked payments sent before then are not shown; open the dashboard at least once a week.";
 
 const strayKey = (s: Stray) => `${s.event.txHash}:${s.event.eventIndex}`;
 

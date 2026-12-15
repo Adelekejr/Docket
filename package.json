@@ -7,7 +7,7 @@
     "web"
   ],
   "scripts": {
-    "test": "npm test --workspace client",
+    "test": "npm test --workspace client && npm test --workspace web",
     "typecheck": "npm run typecheck --workspace client && npm run typecheck --workspace web",
     "e2e": "npm run e2e --workspace client",
     "seed-aging": "npm run seed-aging --workspace client",
