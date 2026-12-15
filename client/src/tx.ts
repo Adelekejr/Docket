@@ -56,17 +56,26 @@ export async function readContract<T>(
 }
 
 /** Simulates, signs and submits one contract call, then waits for its result. */
-export async function invokeContract<T>(
+export function invokeContract<T>(
   config: NetworkConfig,
   contractId: string,
   method: string,
   args: xdr.ScVal[],
   signer: Signer,
 ): Promise<Submitted<T>> {
+  return submitOperation<T>(config, new Contract(contractId).call(method, ...args), signer);
+}
+
+/** Simulates, signs and submits one Soroban operation, then waits for its result. */
+export async function submitOperation<T>(
+  config: NetworkConfig,
+  operation: xdr.Operation,
+  signer: Signer,
+): Promise<Submitted<T>> {
   const server = rpcServer(config);
   const account = await server.getAccount(signer.publicKey);
   const draft = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.passphrase })
-    .addOperation(new Contract(contractId).call(method, ...args))
+    .addOperation(operation)
     .setTimeout(60)
     .build();
   let prepared;
