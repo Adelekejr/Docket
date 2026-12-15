@@ -25,3 +25,7 @@ stellar contract invoke --id native --source-account demo-payer --network testne
 ```
 
 A classic `stellar tx new payment` to a W address is rejected by design; only the token `transfer` works.
+
+## Known limits
+
+- **The keeper only sees the last ~7 days.** It reads events from Testnet RPC, which keeps about 7 days of history. A payment sent to a W address and not booked within that window can no longer be found by the keeper, so the merchant should open the dashboard at least once a week. Payments made through Docket's pay page (`pay`) are recorded by the contract and are not affected.

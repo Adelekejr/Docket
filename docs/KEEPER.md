@@ -24,11 +24,12 @@ A booking is identified by `(tx_hash, event_index)`.
 ## History source
 
 - RPC keeps events for about 7 days (`ledgerRetentionWindow` 120960). The keeper reads `oldestLedger` from `getEvents`. If the cursor is inside the window it replays from the cursor.
-- **Older than the window: blocked, decision pending.** The plan's Horizon fallback does not work on Testnet Horizon 30.0.1 (checked 15 Dec 2026):
+- **RPC only (Hammed's decision, 15 Dec 2026).** There is no Horizon fallback. If the cursor is older than RPC's oldest ledger, the scan fails with "history older than about 7 days cannot be scanned" (NETWORK_ERROR, so Failed with that reason). The merchant has to open the dashboard at least once every 7 days or deposits older than that can no longer be found by the keeper. "Rescan all history" can only reach back as far as the RPC window. This is listed under Known limits.
+- Why: Testnet Horizon 30.0.1 cannot do the plan's fallback (checked 15 Dec 2026):
   - `/accounts/{id}/operations` and `/payments` reject contract addresses (`account_id` must start with G);
   - `/contracts/...` is 404, and `/operations?contract=` ignores the filter;
   - transaction responses carry no `result_meta_xdr`, so the event index cannot be computed from Horizon.
-  Horizon still shows `destination_muxed_id`, `from`, `to` and `amount` per operation in `asset_balance_changes` once you have a transaction hash. Until Hammed decides, a gap larger than the window moves the keeper to ScanningHorizon, which fails with "history older than about 7 days cannot be scanned" (the Failed state, with that reason).
+  Horizon still shows `destination_muxed_id`, `from`, `to` and `amount` per operation in `asset_balance_changes` once you have a transaction hash. The Proof Inspector may use that for a known hash; the keeper does not.
 
 ## Classification
 
@@ -59,18 +60,17 @@ A pure reducer `(state, event) -> state` with the side effects in a separate run
 | # | From | Event | To |
 |---|---|---|---|
 | 1 | Idle | START | Scanning |
-| 2 | Scanning | GAP_TOO_LARGE | ScanningHorizon |
-| 3 | Scanning | SCAN_OK_PENDING (n > 0) | PendingBooking |
-| 4 | Scanning | SCAN_OK_NONE | Synced |
-| 5 | ScanningHorizon | SCAN_OK_PENDING | PendingBooking |
-| 6 | ScanningHorizon | SCAN_OK_NONE | Synced |
-| 7 | PendingBooking | BOOK_CLICKED (or automatic in Judge Mode) | Booking |
-| 8 | Booking | BOOK_OK | Scanning |
-| 9 | Booking | BOOK_REJECTED or USER_DECLINED | PendingBooking |
-| 10 | Synced | TICK | Scanning |
-| 11 | Scanning, ScanningHorizon, Booking | NETWORK_ERROR | Failed |
-| 12 | Failed | RETRY | Scanning |
-| 13 | any | STOP | Idle |
+| 2 | Scanning | SCAN_OK_PENDING (n > 0) | PendingBooking |
+| 3 | Scanning | SCAN_OK_NONE | Synced |
+| 4 | PendingBooking | BOOK_CLICKED (or automatic in Judge Mode) | Booking |
+| 5 | Booking | BOOK_OK | Scanning |
+| 6 | Booking | BOOK_REJECTED or USER_DECLINED | PendingBooking |
+| 7 | Synced | TICK | Scanning |
+| 8 | Scanning, Booking | NETWORK_ERROR (also: history older than the RPC window) | Failed |
+| 9 | Failed | RETRY | Scanning |
+| 10 | any | STOP | Idle |
+
+The brief's table had 13 rows. With RPC only (15 Dec 2026), the ScanningHorizon state and its rows (brief rows 2, 5 and 6: GAP_TOO_LARGE, and the two ScanningHorizon scan results) are gone; a gap larger than the window is a NETWORK_ERROR.
 
 Any other `(state, event)` pair is rejected and leaves the state unchanged.
 
