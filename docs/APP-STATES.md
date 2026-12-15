@@ -1,0 +1,78 @@
+# App state machines
+
+Three small state machines run in the browser: the Freighter wallet connection, Judge Mode, and the pay flow. Each is a pure reducer `(state, event) -> state` in `client/src/flows/`, with the side effects (extension calls, Friendbot, RPC) in the web app. Every row below is a test, and every `(state, event)` pair that is not in a table is rejected: the state stays the same object.
+
+## Wallet connection (Freighter)
+
+| # | From | Event | To |
+|---|---|---|---|
+| 1 | Detecting, NoWallet, Locked, WrongNetwork, Connected, Declined, Error | NO_EXTENSION | NoWallet |
+| 2 | Detecting, NoWallet, Locked, WrongNetwork, Connected, Declined, Error | LOCKED | Locked |
+| 3 | Detecting, NoWallet, Locked, WrongNetwork, Connected, Declined, Error | WRONG_NETWORK | WrongNetwork |
+| 4 | Detecting, NoWallet, Locked, WrongNetwork, Connected, Declined, Error | READY (address) | Connected |
+| 5 | Connected | SIGN_REQUESTED | Signing |
+| 6 | Signing | SIGNED | Connected |
+| 7 | Signing | DECLINED | Declined |
+| 8 | Signing | FAILED (message) | Error |
+| 9 | Detecting, NoWallet, Locked, WrongNetwork, Connected, Declined | FAILED (message) | Error |
+
+`Detecting` is the start state while the page asks the extension what it can do. It is an addition to the brief's list (NoWallet, Locked, WrongNetwork, Connected, Signing, Declined, Error) so the page never shows "not installed" before it has checked. A check (rows 1 to 4) is never accepted while `Signing`, so a background re-check cannot hide an open signing prompt.
+
+The match is on the extension's API (`@stellar/freighter-api`), not its name.
+
+| State | Message | Next step |
+|---|---|---|
+| Detecting | Looking for Freighter | none (skeleton) |
+| NoWallet | Freighter is not installed in this browser. | Install Freighter, or use Testnet 1-Click Pay. |
+| Locked | Freighter is locked or has not allowed this site yet. | Open Freighter, unlock it, then Connect. |
+| WrongNetwork | Freighter is on another network. Docket runs on Testnet only. | Switch Freighter to Testnet, then try again. |
+| Connected | Connected as `G…` | Pay or sign. |
+| Signing | Check Freighter to approve the transaction. | Approve or reject in Freighter. |
+| Declined | You declined the signature. Nothing was sent. | Try again. |
+| Error | What failed, in plain words. | Try again. |
+
+## Judge Mode
+
+| # | From | Event | To |
+|---|---|---|---|
+| 1 | Idle | START | Funding |
+| 2 | Funding | FUNDED (publicKey) | Deploying |
+| 3 | Deploying | DEPLOYED (contractId, ledger) | Ready |
+| 4 | Funding, Deploying | FAILED (message) | Error |
+| 5 | Error | RETRY | Funding |
+| 6 | any | RESET | Idle |
+
+Judge Mode makes a fresh Testnet keypair, funds it from Friendbot and deploys a fresh Docket instance from the installed wasm hash, so every visitor gets a merchant of their own. The secret lives in memory and `sessionStorage` only, never `localStorage`, never logged and never sent anywhere. The page shows: "Temporary Testnet wallet. It disappears when you close this tab."
+
+| State | Message | Next step |
+|---|---|---|
+| Idle | Try Docket with a temporary Testnet wallet. | Start Judge Mode. |
+| Funding | Getting test XLM from Friendbot. | Wait. |
+| Deploying | Deploying your own Docket contract on Testnet. | Wait. |
+| Ready | Your Testnet merchant is ready. | Create an invoice. |
+| Error | What failed (Friendbot and RPC limits are expected). | Retry. |
+
+## Pay flow
+
+| # | From | Event | To |
+|---|---|---|---|
+| 1 | Idle | PAY_WITH_TESTNET (amount) | Funding |
+| 2 | Idle | PAY_WITH_FREIGHTER (amount) | Signing |
+| 3 | Funding | FUNDED | Signing |
+| 4 | Signing | SIGNED | Submitting |
+| 5 | Submitting | CONFIRMED (hash, ledger) | Confirmed |
+| 6 | Funding, Signing, Submitting | FAILED (message) | Failed |
+| 7 | Signing | DECLINED | Failed |
+| 8 | Failed | RETRY | Idle |
+| 9 | Confirmed | RESET | Idle |
+
+Both buttons call the contract's `pay`. Testnet 1-Click Pay funds a fresh payer from Friendbot first (row 1, then 3); Freighter goes straight to signing. A confirmed payment shows its transaction hash and "Recorded by contract". `RESET` returns to Idle after a confirmed short payment, so the rest can be paid through the same invoice.
+
+| State | Message | Next step |
+|---|---|---|
+| Idle | Amount defaults to what is still owed. | Pay with Freighter or Testnet 1-Click Pay. |
+| Funding | Getting test XLM for a temporary payer. | Wait. |
+| Signing | Approve the payment (Freighter) or signing (temporary payer). | Approve in Freighter. |
+| Submitting | Sending to Stellar Testnet. | Wait. |
+| Confirmed | Payment recorded by contract, with hash. | View receipt. |
+| Failed | What failed, or "You declined the signature." | Try again. |
