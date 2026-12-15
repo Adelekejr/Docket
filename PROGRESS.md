@@ -89,13 +89,28 @@ Done:
   - Option A "Ledger": white ruled paper, margin column with section numbers, hairlines, flat, receipt-style pay slip.
   - Option B "Console": grey canvas, floating white cards with soft depth, ink hero and panels, bento grid, bottom tab bar on phone.
   Both keep the locked palette, fonts and logo, use example data labelled "Example data", and use "Booked by merchant" / "Recorded by contract".
-In progress: waiting for Hammed to choose A or B. Nothing else in Phase 3 started.
-Next: build the chosen direction (state docs first: wallet, Judge Mode, pay flow).
+- Hammed chose Option B (Console) with 7 fixes; all 7 done (white hold-to-pay label, hint under the states grid, phone tab bar clears the list, hero and pay card balance, no client wrapping at 1440, "Built on Stellar Testnet" and no duplicate check on the phone hero, mono labels and ruled tables).
+- State docs first: `docs/APP-STATES.md` (wallet, Judge Mode, pay flow), then reducers in `client/src/flows/` with full matrix tests.
+- Web app (`web/`, Next.js 16.5.1): tokens, fonts via next/font, spring easing as CSS `linear()` (no animation library), reduced motion everywhere, animation paused off-screen and in hidden tabs.
+- Homepage: nav, hero with looping invoice card (Open, address types, payment arrives, Received on-chain, Booked by merchant, Paid, stamp), ledger routes, seven states, proof section, hold-to-pay card, footer. All copy in `web/src/content/home.ts` (placeholder).
+- Dashboard: metric cards, keeper status, unbooked bar, invoice table with tabs and search, inspector (trail, W address, pay link, Proof Inspector, actions with disabled reasons), Deposits (strays, return), Proof (all bookings with the Inspector), new-invoice form (public-data notice, byte caps, local due date with zone, QR result).
+- Judge Mode (throwaway key in sessionStorage only) and Freighter (deploy or use an existing contract).
+- Payer page `/pay/[contractId]/[invoiceId]`: link validation, unknown-wasm warning, can pay / short payment / closed after due date / receipt / voided / expired / not found / unreadable, live watch for Received on-chain (unbooked), QR, Pay with Freighter, Testnet 1-Click Pay (payer key per tab, sessionStorage).
+- Screenshots in `docs/screens/phase-3/` at 390, 820, 1440, 1920 (home, dashboard, new invoice, pay open, pay short, pay receipt), plus deposits, proof, phone tab bar in a normal viewport, invalid link. Seeded on a fresh throwaway Judge instance each run, not the demo instance.
+In progress: none.
+Next: Phase 4 (on Hammed's go-ahead). Aging finish still runs on Fri 18 Dec via the scheduled task; INV-1 untouched.
 Tests run:
-- `npm test` -> 4 files, 101 passed (the keeper matrix shrank with ScanningHorizon removed: was 119).
-- `npm run typecheck` -> clean.
-- Mock pages: no horizontal scroll at 390 or 1440 (scrollWidth equals viewport on all 12 shots).
-Builds run: none yet (no web app yet).
-Deviations from CLAUDE.md: keeper table has 10 rows, not 13 (Horizon rows removed by Hammed's decision).
-Open questions for Hammed: which option, A or B?
-Not verified: animation and motion (mocks are static; the homepage motion is built after the choice).
+- `cargo test` (contract) -> 96 passed.
+- `npm test` -> client 6 files, 261 passed; web 1 file, 4 passed.
+- `npm run typecheck` -> clean (client and web).
+- `npm run smoke --workspace web` (Playwright, Testnet, local `next start`) -> 1 passed: Judge Mode, create invoice, Testnet 1-Click `pay`, "Recorded by contract", Paid. Pay tx f9c5822320c26abfbccb978e37baeb8367a1966823dcca00a66b0f6bf3ed0ea8.
+- `node web/scripts/screens.ts` -> all shots taken, no horizontal overflow at any width.
+- Time zones: pay page opened with the browser set to Africa/Lagos and to America/New_York shows the due date in each zone (screenshots showed UTC only because the test browser runs in UTC).
+Builds run: `npx next build` (web) -> passed, 7 routes.
+Deviations from CLAUDE.md:
+- Keeper table has 10 rows, not 13 (Horizon rows removed by Hammed's decision).
+- Added dev dependencies @types/react 19.3.4 and @types/react-dom 19.3.0 (not in section 13; needed for TypeScript with React). Asking for approval.
+- Wallet table has an extra first state "Detecting" (before the extension answers).
+- `/judge` from the hero is a Phase 4 route; it is a 404 until then.
+Open questions for Hammed: approve the two type packages; approve the homepage copy (list in the report); the hero now shows one payment (Open to Paid), not 100 + 150; keep or drop the Tavi Rentals part-paid ledger row?
+Not verified: real Freighter signing in a browser (no extension in the sandbox); the keeper once stopped during a screenshot run with an unreadable error (likely an RPC rate limit, not reproduced); the error text is now readable.
