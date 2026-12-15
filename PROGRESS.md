@@ -44,3 +44,42 @@ Not verified:
 - That `extend_ttl` raised a TTL on Testnet: the call succeeded, but the entry was already above the 432,000 threshold, so no change was expected. The bump itself is checked in the unit test.
 - A duplicate booking against an archived seen-event marker (reasoned from the restore behaviour, not tested).
 - X (Twitter) handle check: x.com is not reachable from this sandbox.
+
+## Phase 2: client, keeper, end-to-end  (15 Dec 2026, WAT)
+Done:
+- New long-lived Testnet merchant `GC7YH63JO3O4FIYVPXVLMHCUYMHDKASUG2LCYXJWT7RAVL7BW7XRH2AT` (secret only in the `docket` environment variable `DOCKET_MERCHANT_SECRET` and this container's keystore; `git grep` finds it nowhere). Demo instance redeployed from it: `CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF`, deploy tx `e6c179beeaeda8e73268337fe960116ecdda467bd52f586473eda0c76e97b4bb` (ledger 6258979), same wasm `e8faa05c...f371`.
+- Aging invoices seeded first on the demo instance (`deployments/aging.json`): INV 1 Halden & Oak Studio 3 XLM, on-time W deposit `82406548a56d7a79fd78895aa1f600ef7a3351a040e97ad9fcb2a052943ec618` left unbooked; INV 2 Mira Kovač 5 XLM, short `pay` of 2 XLM `6c3cc5c982ff4744b95def7336d450816bf0f25e646186f36877971d6fce3802`. Read back Open and PartiallyPaid, unaccounted 3 XLM.
+- `docs/KEEPER.md` committed before keeper code.
+- Spikes:
+  - (a) Horizon path: BLOCKED (see Deviations). RPC event_index = position among the tx's contract events = RPC id suffix, checked on real txs.
+  - (b) Deploy from wasm hash with the SDK (`createCustomContract`): works in Node. Tx `9a5fc431b958efb62b13cd1132f0af5eb157e202ad96146c6a7ba3ee9010fa74` made `CAHD3WYVP24FUNAOLMBLJ2333COBIT2ZE6JFQZDNE2N5B7RTFR7QYGP4`; create `2825371d...95e8`, pay `2a338a4b...6db9`, Paid. Browser: not verified (Phase 3).
+  - (c) `pay` signed by a throwaway key: works, tx `79e21d2677f2ad92ee83f9b00d2222bed6cdcb73946a3149f3076802b4e6d707`.
+  - (d) W transfer with the SDK: works, tx `5fde913e3c287a78fd8fabbbe21d811a9a5b0cdf0cb1d0b82a720007428fca04` (event index 0, muxed id 3), then booked `b7b22998...ef327`, Paid.
+- Client library `client/src`: config, address and pay-link, errors, tx, contract, token, friendbot, events (RPC), sandbox, keeper reducer, classifier, runner, RPC ports.
+- `npm run e2e` on Testnet, fresh instance `CCJUGCFUGETTKGBIBNGQ45GDXQEC5YZFGLWZN6RB3RXTSWKDWPBDQFQH` (deploy `5db309ca76f8987f1eafeb771dd127eef0e87632457a4ba494502a4302f35cd0`):
+  - pay 25 XLM `9041f7497196ae5c1813a8b55d11c620c90831ddce71b2d0dacf169432f434b9` Paid, withdraw `169bfcf684c8c6d375cf1cf634b540f19e27463da9c4aac827f83868dcc03f71` Settled.
+  - W transfer `07c70a0a494691b8b7b5f89bb26f3850fb6e3a8f9cdcbe0646ac8821c6f5ba01`, keeper booked it, Paid.
+  - overpay 13/10 `de0b4e268c955d07cb4da8620c2d97ad7edc090edb420867fd02bd2205b252d2` Overpaid, refund_surplus `986a0e3389441eed61e142f9daaacce71ff42d5e6ef1990c1b4d04a3aaa819f2` Paid.
+  - short 5/8 `9932f02dfecf988b82f87d0130a4bfd7a56fb2d822e72a7637f69f4f5205dfd6` PartiallyPaid.
+  - strays: plain-contract transfer `a0a6d48c41c038d8e815de9c4653971dcce204fc78e4a69dce5f290e37a952a3` (NoInvoiceId) and W transfer after due date `21eb4ffd57f31e78d54e60f445575a5104b736b31a67169a060f95d48463fa15` (LatePayment), both classified as strays; return_stray `cbc0bc74e85dee32897beb9b1a768f38c50cd206b544e6b87f2b08345e2d616e`, unaccounted back to 0.
+- `demo-w-payment` plus `keeper-book`, on instance `CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q` (demo merchant, deploy `05a758a87ebfc38256f3e19cdd5dfe6b40a87105c1ebf9bc09e6477c5e9ca6b2`), INV 1 Northwind Print 4 XLM (create `20a0a5c6a00f03604ed641f7db2396fe72235bbc6a6fb1e3e83c5b24e43c6857`): W transfer `d058bb5dd7b8dc91efc82018fd222f4cc13ed4df71444ea1a8e223eda594a2ed`, keeper `book` `368f29f1cb62c43fdb3a13598fc8457ae40b732a9df1f2f37ac8b2e6c3509826`, read back Paid with one `Book` booking. A separate instance was used because the keeper would book the aging deposit on the demo instance; `keeper-book` refuses the demo instance until the aging invoice is expired.
+- README holds the W-payment steps (script and stellar-cli). `.env.example` lists the two public variables.
+In progress: aging finish. Runs after Fri 18 Dec 2026 08:28:50 WAT: `npm run seed-aging -- finish`, with a correct `DOCKET_MERCHANT_SECRET`.
+Next: Phase 3 (on Hammed's go-ahead).
+Tests run:
+- `cargo test` (contract) -> 96 passed, 0 failed. `cargo fmt --check` clean. `cargo clippy --all-targets -- -D warnings` clean.
+- `npm test` (vitest) -> 4 files, 119 passed: address 17, keeper reducer (full state by event matrix), classifier 6, runner 8.
+- `npm run typecheck` -> clean.
+- `npm run e2e` -> passed on Testnet (hashes above).
+Builds run: none new (contract unchanged since Phase 1; wasm hash the same).
+Deviations from CLAUDE.md:
+- Horizon fallback blocked. Testnet Horizon 30.0.1 rejects contract ids on `/accounts/{C}/operations|payments|effects` (400), has no `/contracts` route (404), ignores `?contract=`, and its transactions have no `result_meta_xdr`, so event_index cannot be computed from Horizon. Horizon does show `destination_muxed_id` once a tx hash is known. For now the keeper stops with "history older than the RPC window" when its cursor is more than about 7 days old. No ScanningHorizon path is built. Needs your decision.
+- `demo-w-payment` uses the SDK (Friendbot payer, W address, token `transfer`) instead of calling stellar-cli; the CLI steps are in the README. Added `keeper-book` (not in the brief) to run the keeper from a terminal.
+- RPC calls from this sandbox go through a local relay (`NEXT_PUBLIC_DOCKET_RPC_URL=http://127.0.0.1:8765`); not in the repo. Without the override the code uses soroban-testnet.stellar.org.
+- Phase tag skipped, as you asked.
+Open questions for Hammed:
+- Horizon fallback: accept "RPC window only" (dashboard must be opened at least weekly, and older unbooked deposits show as a clear error), or should I look for another history source?
+- `DOCKET_MERCHANT_SECRET` in this session still differs from the real key: env changes only load in a new session. Please check it in a new session before 18 Dec; the aging finish needs it.
+Not verified:
+- Browser deploy and Freighter signing (Phase 3).
+- The environment variable fix (see above).
