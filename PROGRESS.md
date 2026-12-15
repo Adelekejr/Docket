@@ -148,14 +148,14 @@ Done:
 - README Known limits: the `cargo audit` result (below) and "client name and note are public on-chain". README re-read against the code: commands, env vars, keeper, Inspector and Freighter claims all match. Added a link to the backup list.
 - Dead-code sweep: 28 `export` keywords on names used only in their own module removed. No unused files, no TODOs, no `console.log` in app code. Every dependency is imported. clippy and fmt are clean.
 - Cross-device pass: `node scripts/screens.ts phase-5`, every route at 390, 820, 1440 and 1920 (44 screenshots in `docs/screens/phase-5/`). No horizontal overflow at any width; checked by eye.
-- TTL: demo instance CAU577… extended to ledger 9,373,171 (tx 0ee54670…) and wasm e8faa05c… to ledger 9,373,173 (tx de678b00…), about 180 days each, from a throwaway source account. Invoice records were not touched; INV-1 and INV-2 have about 30 days left, which is past the Fri 18 Dec aging finish.
+- TTL: every contract instance, invoice record, bookings list and booked-event marker we show (9 Docket contracts, 32 records) and both wasm entries extended to the network maximum (about 180 days, to about 13 Jun 2027) from a throwaway source account: 20 transactions, all successful on Horizon, listed in `docs/TESTNET-BACKUP.md` with each record's new expiry. The demo INV-1 was left alone (about 30 days left, to about 14 Jan 2027) and is extended after the aging finish.
 - `docs/TESTNET-BACKUP.md`: every contract ID, wasm hash and transaction hash shown in the docs and pages, with ledger and close time, plus screenshot links.
 - Chain re-check: all 40 transaction hashes exist on Horizon and succeeded; 11 contract IDs fetched (10 run the expected wasm, 1 is the native token); both wasm hashes fetched. `stellar contract build` reproduces wasm hash e8faa05c….
 In progress: none until the aging finish.
-Next: after the scheduled aging finish on Fri 18 Dec, rebuild /judge with the finished Expired path, re-run check-proof, then tag phase-5.
+Next: after the scheduled aging finish on Fri 18 Dec, extend the demo INV-1's TTL, rebuild /judge with the finished Expired path, re-run check-proof, then tag phase-5.
 Tests run: `npm test` -> client 285 passed, web 4 passed; `npm run typecheck` -> clean; `cargo test` -> 96 passed; `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` -> clean; `npm run smoke` -> 2 passed; `npm run check-proof` -> 25 of 25.
 `cargo audit` -> 1,650 advisories, 227 crates: 2 vulnerabilities (crypto-bigint 0.5.5 RUSTSEC-2026-0387; curve25519-dalek 4.1.3 RUSTSEC-2026-0620) and 2 unmaintained warnings (chrono 0.4.46 RUSTSEC-2026-0543; paste 1.0.15 RUSTSEC-2024-0436). All four come in only through soroban-sdk's `testutils` dev-dependency; `cargo tree --target wasm32v1-none -e normal` shows none in the deployed wasm.
 Builds run: `npm run build` (web) -> ok; `stellar contract build` -> ok, hash e8faa05c….
 Deviations from CLAUDE.md: none.
 Open questions for Hammed: none.
-Not verified: the CBG65R3… instance (the live Inspector on /proof) was not TTL-extended; its records have about 30 days left (to about 14 Jan 2027).
+Not verified: none.
