@@ -70,6 +70,8 @@ A pure reducer `(state, event) -> state` with the side effects in a separate run
 | 9 | Failed | RETRY | Scanning |
 | 10 | any | STOP | Idle |
 
+**One automatic retry (Hammed, 15 Dec 2026).** A scan that fails on a network or RPC error (for example a rate limit) is tried once more by the runner after a short backoff (2 s) while the state stays Scanning. Only if that second try fails too does the runner send NETWORK_ERROR, so Failed and "The keeper stopped" appear. "History older than the RPC window" is not retried: it cannot succeed. A failed `book` submit is not retried automatically, because it could ask Freighter for a second signature; the person uses Retry. The table is unchanged.
+
 The brief's table had 13 rows. With RPC only (15 Dec 2026), the ScanningHorizon state and its rows (brief rows 2, 5 and 6: GAP_TOO_LARGE, and the two ScanningHorizon scan results) are gone; a gap larger than the window is a NETWORK_ERROR.
 
 Any other `(state, event)` pair is rejected and leaves the state unchanged.
