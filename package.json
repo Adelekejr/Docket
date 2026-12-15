@@ -13,6 +13,7 @@
     "seed-aging": "npm run seed-aging --workspace client",
     "demo-w-payment": "npm run demo-w-payment --workspace client --",
     "keeper-book": "npm run keeper-book --workspace client --",
+    "check-proof": "npm run check-proof --workspace client",
     "dev": "npm run dev --workspace web",
     "build": "npm run build --workspace web",
     "start": "npm run start --workspace web"

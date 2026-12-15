@@ -1,0 +1,132 @@
+{
+  "network": "testnet",
+  "inspect": {
+    "title": "A real payment to an invoice's W address, booked by the merchant",
+    "contractId": "CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q",
+    "invoiceId": 1
+  },
+  "groups": [
+    {
+      "title": "Demo contract",
+      "note": "The long-lived demo instance and the installed Docket code. The aging invoices for the Expired path live here.",
+      "contractId": "CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF",
+      "items": [
+        {
+          "label": "Install the Docket wasm",
+          "tx": "b55d7bfca021cf69cad56a488f5b064804c1621f044bdeab659b6ea0f1b7136a"
+        },
+        {
+          "label": "Deploy the demo instance",
+          "tx": "e6c179beeaeda8e73268337fe960116ecdda467bd52f586473eda0c76e97b4bb"
+        }
+      ]
+    },
+    {
+      "title": "W-address payment, Booked by merchant",
+      "note": "A Friendbot-funded payer sent 4 XLM with the token's transfer to INV-0001's W address. The contract was not called. The keeper then booked it with one merchant-signed book call, and the invoice became Paid.",
+      "contractId": "CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q",
+      "items": [
+        {
+          "label": "Deploy the instance",
+          "tx": "05a758a87ebfc38256f3e19cdd5dfe6b40a87105c1ebf9bc09e6477c5e9ca6b2"
+        },
+        {
+          "label": "Create INV-0001, Northwind Print, 4 XLM",
+          "tx": "20a0a5c6a00f03604ed641f7db2396fe72235bbc6a6fb1e3e83c5b24e43c6857"
+        },
+        {
+          "label": "Transfer 4 XLM to the W address (muxed id 1)",
+          "tx": "d058bb5dd7b8dc91efc82018fd222f4cc13ed4df71444ea1a8e223eda594a2ed"
+        },
+        {
+          "label": "Keeper books it: Paid, Booked by merchant",
+          "tx": "368f29f1cb62c43fdb3a13598fc8457ae40b732a9df1f2f37ac8b2e6c3509826"
+        }
+      ]
+    },
+    {
+      "title": "End-to-end run",
+      "note": "One command, npm run e2e, on a fresh instance: exact pay and withdraw, a W-address transfer, an overpay with its surplus refunded, an accidental short payment, and two strays sent back.",
+      "contractId": "CCJUGCFUGETTKGBIBNGQ45GDXQEC5YZFGLWZN6RB3RXTSWKDWPBDQFQH",
+      "items": [
+        {
+          "label": "Deploy the instance",
+          "tx": "5db309ca76f8987f1eafeb771dd127eef0e87632457a4ba494502a4302f35cd0"
+        },
+        {
+          "label": "pay 25 XLM: Paid, Recorded by contract",
+          "tx": "9041f7497196ae5c1813a8b55d11c620c90831ddce71b2d0dacf169432f434b9"
+        },
+        {
+          "label": "withdraw: Settled",
+          "tx": "169bfcf684c8c6d375cf1cf634b540f19e27463da9c4aac827f83868dcc03f71"
+        },
+        {
+          "label": "Transfer to a W address, later booked: Paid",
+          "tx": "07c70a0a494691b8b7b5f89bb26f3850fb6e3a8f9cdcbe0646ac8821c6f5ba01"
+        },
+        {
+          "label": "pay 13 XLM on a 10 XLM invoice: Overpaid",
+          "tx": "de0b4e268c955d07cb4da8620c2d97ad7edc090edb420867fd02bd2205b252d2"
+        },
+        {
+          "label": "refund_surplus: 3 XLM back to the payer, Paid",
+          "tx": "986a0e3389441eed61e142f9daaacce71ff42d5e6ef1990c1b4d04a3aaa819f2"
+        },
+        {
+          "label": "pay 5 XLM on an 8 XLM invoice: accidental short payment",
+          "tx": "9932f02dfecf988b82f87d0130a4bfd7a56fb2d822e72a7637f69f4f5205dfd6"
+        },
+        {
+          "label": "Stray: transfer to the plain contract address (no invoice id)",
+          "tx": "a0a6d48c41c038d8e815de9c4653971dcce204fc78e4a69dce5f290e37a952a3"
+        },
+        {
+          "label": "Stray: transfer to a W address after the due date",
+          "tx": "21eb4ffd57f31e78d54e60f445575a5104b736b31a67169a060f95d48463fa15"
+        },
+        {
+          "label": "return_stray: both strays sent back",
+          "tx": "cbc0bc74e85dee32897beb9b1a768f38c50cd206b544e6b87f2b08345e2d616e"
+        }
+      ]
+    },
+    {
+      "title": "Browser and wallet checks",
+      "note": "Judge Mode in a real browser, and the Freighter extension (5.54.0, built from its public source) signing Docket calls on Testnet.",
+      "contractId": "CAHSXADZ542JYH4Q2RIM7BD42ZZJHSUWTBQBEEG2OEGSCTB7CBHR6UFP",
+      "items": [
+        {
+          "label": "Judge Mode smoke test: Testnet 1-Click pay, Recorded by contract",
+          "tx": "f9c5822320c26abfbccb978e37baeb8367a1966823dcca00a66b0f6bf3ed0ea8",
+          "contractId": "CBJACOQD62CQ73AMMFV6BEFJ6CIA3PDWYBRZMNNF5JUTTMP6HP5J7VOV"
+        },
+        {
+          "label": "Freighter signs pay on the pay page: Recorded by contract",
+          "tx": "4a08af73d355ed8b674ba3d5850db9951617860f1010d8a9633eab0c779cd58a"
+        }
+      ]
+    },
+    {
+      "title": "Early spikes",
+      "note": "Phase 2 checks: deploy an instance from the wasm hash with the SDK, a pay signed by a throwaway key, and an SDK transfer to a W address (the last two on the Phase 1 demo instance).",
+      "contractId": "CAHD3WYVP24FUNAOLMBLJ2333COBIT2ZE6JFQZDNE2N5B7RTFR7QYGP4",
+      "items": [
+        {
+          "label": "Deploy from the wasm hash (createCustomContract)",
+          "tx": "9a5fc431b958efb62b13cd1132f0af5eb157e202ad96146c6a7ba3ee9010fa74"
+        },
+        {
+          "label": "pay signed by a throwaway key",
+          "tx": "79e21d2677f2ad92ee83f9b00d2222bed6cdcb73946a3149f3076802b4e6d707",
+          "contractId": "CC43JTDOZAB767SG7ODIT2BHEGZ2XVRYJPK43QQ3T27R5MPPTU5DEG4C"
+        },
+        {
+          "label": "SDK transfer to a W address (muxed id 3)",
+          "tx": "5fde913e3c287a78fd8fabbbe21d811a9a5b0cdf0cb1d0b82a720007428fca04",
+          "contractId": "CC43JTDOZAB767SG7ODIT2BHEGZ2XVRYJPK43QQ3T27R5MPPTU5DEG4C"
+        }
+      ]
+    }
+  ]
+}

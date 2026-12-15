@@ -12,7 +12,8 @@
     "e2e": "node scripts/e2e.ts",
     "seed-aging": "node scripts/seed-aging.ts",
     "demo-w-payment": "node scripts/demo-w-payment.ts",
-    "keeper-book": "node scripts/keeper-book.ts"
+    "keeper-book": "node scripts/keeper-book.ts",
+    "check-proof": "node scripts/check-proof.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"
