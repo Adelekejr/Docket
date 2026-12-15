@@ -1,0 +1,28 @@
+{
+  "name": "@docket/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "screens": "node scripts/screens.ts",
+    "smoke": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@docket/client": "0.1.0",
+    "@stellar/freighter-api": "6.0.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "uqr": "0.1.3"
+  }
+}

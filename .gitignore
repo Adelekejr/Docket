@@ -6,3 +6,7 @@ node_modules/
 target/
 .next/
 test_snapshots/
+web/.next/
+web/test-results/
+web/playwright-report/
+*.tsbuildinfo

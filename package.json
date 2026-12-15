@@ -3,14 +3,18 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "client"
+    "client",
+    "web"
   ],
   "scripts": {
     "test": "npm test --workspace client",
-    "typecheck": "npm run typecheck --workspace client",
+    "typecheck": "npm run typecheck --workspace client && npm run typecheck --workspace web",
     "e2e": "npm run e2e --workspace client",
     "seed-aging": "npm run seed-aging --workspace client",
     "demo-w-payment": "npm run demo-w-payment --workspace client --",
-    "keeper-book": "npm run keeper-book --workspace client --"
+    "keeper-book": "npm run keeper-book --workspace client --",
+    "dev": "npm run dev --workspace web",
+    "build": "npm run build --workspace web",
+    "start": "npm run start --workspace web"
   }
 }

@@ -1,4 +1,4 @@
-import { Address, StrKey, scValToNative, xdr, type rpc } from "@stellar/stellar-sdk";
+import { Address, StrKey, nativeToScVal, scValToNative, xdr, type rpc } from "@stellar/stellar-sdk";
 import type { NetworkConfig } from "./config.ts";
 import { rpcServer } from "./tx.ts";
 
@@ -134,6 +134,38 @@ export async function scanContract(
       }
     }
     if (page.events.length < PAGE) return scan;
+    page = await server.getEvents({ cursor: page.cursor, filters, limit: PAGE });
+  }
+}
+
+/** A `pay` call as Docket's own payment_recorded event shows it. */
+export interface RecordedPayment {
+  txHash: string;
+  ledger: number;
+  payer: string;
+  amount: bigint;
+}
+
+/** The `pay` calls recorded for one invoice from `startLedger` on (RPC, last ~7 days). */
+export async function recordedPayments(
+  config: NetworkConfig,
+  contractId: string,
+  invoiceId: bigint,
+  startLedger: number,
+): Promise<RecordedPayment[]> {
+  const server = rpcServer(config);
+  const id = nativeToScVal(invoiceId, { type: "u64" }).toXDR("base64");
+  const filters: rpc.Api.EventFilter[] = [
+    { type: "contract", contractIds: [contractId], topics: [[topic("payment_recorded"), id]] },
+  ];
+  const found: RecordedPayment[] = [];
+  let page = await server.getEvents({ startLedger, filters, limit: PAGE });
+  for (;;) {
+    for (const e of page.events) {
+      const data = scValToNative(e.value) as { payer: string; amount: bigint };
+      found.push({ txHash: e.txHash, ledger: e.ledger, payer: String(data.payer), amount: BigInt(data.amount) });
+    }
+    if (page.events.length < PAGE) return found;
     page = await server.getEvents({ cursor: page.cursor, filters, limit: PAGE });
   }
 }

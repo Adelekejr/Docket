@@ -1,4 +1,4 @@
-import { Address, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import type { NetworkConfig } from "./config.ts";
 import { invokeContract, readContract, rpcServer, type Signer, type Submitted } from "./tx.ts";
 
@@ -36,6 +36,13 @@ export interface Booking {
   eventIndex: number | null;
 }
 
+/** What the contract instance itself stores: who it belongs to, its token and code. */
+export interface ContractInfo {
+  merchant: string;
+  token: string;
+  wasmHash: string;
+}
+
 export interface BookEntry {
   id: bigint;
   amount: bigint;
@@ -44,6 +51,11 @@ export interface BookEntry {
   txHash: string;
   ledger: number;
   eventIndex: number;
+}
+
+interface RawInstance {
+  executable: { wasmHash: { value: Uint8Array } };
+  storage: { key: xdr.ScVal; val: xdr.ScVal }[];
 }
 
 const u64 = (v: bigint) => nativeToScVal(v, { type: "u64" });
@@ -235,6 +247,23 @@ export class DocketContract {
       server.getLatestLedger(),
     ]);
     return (entry.liveUntilLedgerSeq ?? 0) - latest.sequence;
+  }
+
+  /** Reads the instance entry: merchant, token and the wasm hash it runs. */
+  async info(): Promise<ContractInfo> {
+    const entry = await rpcServer(this.config).getContractData(
+      this.contractId,
+      xdr.ScVal.scvLedgerKeyContractInstance(),
+      rpc.Durability.Persistent,
+    );
+    const instance = (entry.val as unknown as { contractData: { val: { instance: RawInstance } } }).contractData.val
+      .instance;
+    const stored = new Map(instance.storage.map((e) => [String((scValToNative(e.key) as string[])[0]), scValToNative(e.val)]));
+    return {
+      merchant: String(stored.get("Merchant")),
+      token: String(stored.get("Token")),
+      wasmHash: Array.from(instance.executable.wasmHash.value, (b) => b.toString(16).padStart(2, "0")).join(""),
+    };
   }
 
   async unaccounted(): Promise<bigint> {
