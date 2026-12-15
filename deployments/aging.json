@@ -1,0 +1,69 @@
+{
+  "network": "testnet",
+  "contractId": "CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF",
+  "merchant": "GC7YH63JO3O4FIYVPXVLMHCUYMHDKASUG2LCYXJWT7RAVL7BW7XRH2AT",
+  "payer": "GDJC2NRJBJJFAFWER4JOC4665S5D3CTXGUNY3NA4NHQZGBKUC6FDPRML",
+  "dueDate": 1797319730,
+  "expireAfter": 1797578930,
+  "unbooked": {
+    "invoiceId": 1,
+    "due": "30000000",
+    "depositTx": "82406548a56d7a79fd78895aa1f600ef7a3351a040e97ad9fcb2a052943ec618",
+    "depositLedger": 6259158,
+    "amount": "30000000"
+  },
+  "shortPaid": {
+    "invoiceId": 2,
+    "due": "50000000",
+    "payTx": "6c3cc5c982ff4744b95def7336d450816bf0f25e646186f36877971d6fce3802",
+    "amount": "20000000"
+  },
+  "steps": [
+    {
+      "step": "create_invoice (unbooked W payment)",
+      "at": "2026-12-15T07:24:08.786Z",
+      "tx": "473e62d6c87a7fc9e5fabe11cb2919f88431442b9eb5537de9613a547ba5f8dc",
+      "ledger": 6259156,
+      "detail": {
+        "invoiceId": 1
+      }
+    },
+    {
+      "step": "create_invoice (short payment)",
+      "at": "2026-12-15T07:24:08.788Z",
+      "tx": "2a8b4af77007e8353456f63cff2e4e6ad4c102702bbd0e39e624cd30b685fe6a",
+      "ledger": 6259157,
+      "detail": {
+        "invoiceId": 2
+      }
+    },
+    {
+      "step": "SAC transfer to W address, on time, not booked",
+      "at": "2026-12-15T07:24:08.788Z",
+      "tx": "82406548a56d7a79fd78895aa1f600ef7a3351a040e97ad9fcb2a052943ec618",
+      "ledger": 6259158,
+      "detail": {
+        "amount": "30000000"
+      }
+    },
+    {
+      "step": "pay (short)",
+      "at": "2026-12-15T07:24:08.789Z",
+      "tx": "6c3cc5c982ff4744b95def7336d450816bf0f25e646186f36877971d6fce3802",
+      "ledger": 6259159,
+      "detail": {
+        "amount": "20000000"
+      }
+    },
+    {
+      "step": "read back after seeding",
+      "at": "2026-12-15T07:24:09.272Z",
+      "detail": {
+        "unbookedState": "Open",
+        "shortPaidState": "PartiallyPaid",
+        "shortPaidHeld": "20000000",
+        "unaccounted": "30000000"
+      }
+    }
+  ]
+}
