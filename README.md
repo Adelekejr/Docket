@@ -52,6 +52,7 @@ Other commands:
 - Docket wasm hash: `e8faa05cb5d257f3ea939d7701f72aeb75f3f9570b0c1693696ebfb8f381f371`
 - A real W-address payment, booked by the merchant: contract `CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q`, invoice 1, transfer `d058bb5dd7b8dc91efc82018fd222f4cc13ed4df71444ea1a8e223eda594a2ed`, booking `368f29f1cb62c43fdb3a13598fc8457ae40b732a9df1f2f37ac8b2e6c3509826`.
 - Every other transaction is listed in `deployments/proof.json` and on `/proof`, with explorer links.
+- Backup list of every contract ID and hash above, checked against the chain, with screenshots: `docs/TESTNET-BACKUP.md`.
 
 ## How it works
 
