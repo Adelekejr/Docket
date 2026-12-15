@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WALK_INITIAL, walkReducer, type WalkEvent, type WalkStatus } from "../src/flows/walkthrough.ts";
 import { JUDGE_INITIAL, judgeReducer, type JudgeEvent, type JudgeStatus } from "../src/flows/judge.ts";
 import { PAY_INITIAL, payReducer, type PayEvent, type PayStatus } from "../src/flows/pay.ts";
 import { WALLET_INITIAL, walletReducer, type WalletEvent, type WalletStatus } from "../src/flows/wallet.ts";
@@ -99,6 +100,46 @@ const P_ALLOWED: Record<string, string> = {
   "Confirmed RESET": "Idle",
 };
 matrix("pay", P_STATUSES, P_EVENTS, P_ALLOWED, (status) => ({ ...PAY_INITIAL, status: status as PayStatus }), payReducer);
+
+const K_STATUSES: WalkStatus[] = ["Idle", "Running", "Done", "Failed"];
+const ONE_RESULT = { note: "Created INV-0001", txs: [{ label: "create_invoice", hash: "ab" }] };
+const K_EVENTS: WalkEvent[] = [
+  { type: "RUN", scenario: "exact", steps: 2 },
+  { type: "STEP_OK", result: ONE_RESULT },
+  { type: "STEP_FAILED", error: "Friendbot is busy" },
+  { type: "RETRY" },
+  { type: "RESET" },
+];
+const K_ALLOWED: Record<string, string> = {
+  "Idle RUN": "Running",
+  "Done RUN": "Running",
+  "Failed RUN": "Running",
+  "Running STEP_OK": "Running",
+  "Running STEP_FAILED": "Failed",
+  "Failed RETRY": "Running",
+  ...Object.fromEntries(K_STATUSES.map((s) => [`${s} RESET`, "Idle"])),
+};
+matrix("walkthrough", K_STATUSES, K_EVENTS, K_ALLOWED, (status) => ({ ...WALK_INITIAL, status: status as WalkStatus, steps: 2 }), walkReducer);
+
+describe("walkthrough data", () => {
+  it("moves through every step, keeps results across a retry, and ends Done", () => {
+    let s = walkReducer(WALK_INITIAL, { type: "RUN", scenario: "short", steps: 2 });
+    s = walkReducer(s, { type: "STEP_OK", result: ONE_RESULT });
+    expect(s).toMatchObject({ status: "Running", step: 1 });
+    s = walkReducer(s, { type: "STEP_FAILED", error: "rate limited" });
+    expect(s).toMatchObject({ status: "Failed", step: 1, error: "rate limited" });
+    s = walkReducer(s, { type: "RETRY" });
+    expect(s).toMatchObject({ status: "Running", step: 1, error: null, results: [ONE_RESULT] });
+    s = walkReducer(s, { type: "STEP_OK", result: ONE_RESULT });
+    expect(s).toMatchObject({ status: "Done", step: 2 });
+    expect(s.results).toHaveLength(2);
+  });
+
+  it("starts a new run from scratch", () => {
+    const done = { ...WALK_INITIAL, status: "Done" as const, scenario: "exact", steps: 1, step: 1, results: [ONE_RESULT] };
+    expect(walkReducer(done, { type: "RUN", scenario: "overpay", steps: 3 })).toEqual({ ...WALK_INITIAL, status: "Running", scenario: "overpay", steps: 3 });
+  });
+});
 
 describe("state data", () => {
   it("wallet keeps the address while signing and drops it when the check fails", () => {
