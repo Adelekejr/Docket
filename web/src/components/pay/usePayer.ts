@@ -1,24 +1,14 @@
 "use client";
 
-import { Keypair } from "@stellar/stellar-sdk";
 import { useCallback, useEffect, useReducer, useState } from "react";
-import { TESTNET } from "@docket/client/config";
 import type { DocketContract } from "@docket/client/contract";
 import { PAY_INITIAL, payReducer } from "@docket/client/flows/pay";
 import { WALLET_INITIAL, walletReducer } from "@docket/client/flows/wallet";
-import { fund } from "@docket/client/friendbot";
 import { UserDeclined } from "@docket/client/keeper/runner";
-import { keypairSigner, type Signer } from "@docket/client/tx";
+import type { Signer } from "@docket/client/tx";
 import { plainError } from "@/lib/errors";
 import { connectWallet, detectWallet, freighterSigner } from "@/lib/freighter";
-
-/** The tab's Testnet payer, so a short payment can be finished by the same wallet. Session only. */
-const PAYER_KEY = "docket:payer:testnet";
-
-function storedPayer(): Signer | null {
-  const secret = sessionStorage.getItem(PAYER_KEY);
-  return secret ? keypairSigner(Keypair.fromSecret(secret)) : null;
-}
+import { storedPayer, tabPayer } from "@/lib/payer";
 
 /** Wallet connection, the tab's Testnet payer and the pay flow, for one invoice. */
 export function usePayer(contract: DocketContract, invoiceId: bigint, onPaid: () => void) {
@@ -49,25 +39,19 @@ export function usePayer(contract: DocketContract, invoiceId: bigint, onPaid: ()
   const payWithTestnet = useCallback(
     async (amount: bigint) => {
       dispatch({ type: "PAY_WITH_TESTNET", amount });
-      let signer = storedPayer();
+      let signer: Signer;
       try {
-        if (!signer) {
-          const keypair = Keypair.random();
-          await fund(TESTNET, keypair.publicKey());
-          sessionStorage.setItem(PAYER_KEY, keypair.secret());
-          signer = keypairSigner(keypair);
-          setTestnetPayer(signer.publicKey);
-        }
+        signer = await tabPayer();
+        setTestnetPayer(signer.publicKey);
       } catch (failure) {
         dispatch({ type: "FAILED", error: plainError(failure) });
         return;
       }
       dispatch({ type: "FUNDED" });
-      const signing = signer;
       const announced: Signer = {
-        publicKey: signing.publicKey,
+        publicKey: signer.publicKey,
         async signTransaction(txXdr, passphrase) {
-          const signed = await signing.signTransaction(txXdr, passphrase);
+          const signed = await signer.signTransaction(txXdr, passphrase);
           dispatch({ type: "SIGNED" });
           return signed;
         },

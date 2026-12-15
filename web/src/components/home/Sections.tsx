@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { HOME } from "@/content/home";
 import { AddressBox } from "../ui/Copy";
 import { Wordmark } from "../ui/Logo";
@@ -71,6 +72,11 @@ export function Footer() {
   return (
     <footer className={`${s.card} ${s.footer}`}>
       <Wordmark id="footer-mark" size={16} />
+      <nav className={s.footerLinks} aria-label="More">
+        <Link href="/judge">Walkthrough</Link>
+        <Link href="/proof">Proof on Testnet</Link>
+        <Link href="/app">Dashboard</Link>
+      </nav>
       <span>{HOME.footer}</span>
     </footer>
   );

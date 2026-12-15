@@ -731,10 +731,28 @@
   margin-top: 72px;
   padding: 22px 24px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px 20px;
   font-size: 13.5px;
   color: var(--faint);
+}
+.footerLinks {
+  display: flex;
+  gap: 18px;
+  margin-right: auto;
+  margin-left: 12px;
+}
+.footerLinks a {
+  color: var(--muted);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.2s;
+}
+.footerLinks a:hover {
+  color: var(--ink);
 }
 
 @media (max-width: 1100px) {
