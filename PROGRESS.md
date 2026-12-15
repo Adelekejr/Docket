@@ -81,3 +81,21 @@ Open questions for Hammed:
 - Horizon fallback: accept "RPC window only" (dashboard must be opened at least weekly, and older unbooked deposits show as a clear error), or should I look for another history source?
 Not verified:
 - Browser deploy and Freighter signing (Phase 3).
+
+## Phase 3: the app  (started 15 Dec 2026, WAT)
+Done:
+- Horizon decision recorded (Hammed, 15 Dec): keeper is RPC-only. `docs/KEEPER.md` (history section, table now 10 rows, ScanningHorizon removed), plan section 3, 6 and Known limits, README Known limits. Reducer, runner and tests updated.
+- Homepage design proposal: two options as static mocks (scratchpad only, not committed, no earlier design reference opened). Screenshots at 390 and 1440 px for homepage, dashboard and pay page in `docs/screens/phase-3/proposal/`:
+  - Option A "Ledger": white ruled paper, margin column with section numbers, hairlines, flat, receipt-style pay slip.
+  - Option B "Console": grey canvas, floating white cards with soft depth, ink hero and panels, bento grid, bottom tab bar on phone.
+  Both keep the locked palette, fonts and logo, use example data labelled "Example data", and use "Booked by merchant" / "Recorded by contract".
+In progress: waiting for Hammed to choose A or B. Nothing else in Phase 3 started.
+Next: build the chosen direction (state docs first: wallet, Judge Mode, pay flow).
+Tests run:
+- `npm test` -> 4 files, 101 passed (the keeper matrix shrank with ScanningHorizon removed: was 119).
+- `npm run typecheck` -> clean.
+- Mock pages: no horizontal scroll at 390 or 1440 (scrollWidth equals viewport on all 12 shots).
+Builds run: none yet (no web app yet).
+Deviations from CLAUDE.md: keeper table has 10 rows, not 13 (Horizon rows removed by Hammed's decision).
+Open questions for Hammed: which option, A or B?
+Not verified: animation and motion (mocks are static; the homepage motion is built after the choice).
