@@ -15,8 +15,6 @@ export interface NetworkConfig {
   knownWasmHashes: readonly string[];
 }
 
-declare const process: { env: Record<string, string | undefined> };
-
 // Literal `process.env.NEXT_PUBLIC_*` reads, so Next.js can inline them at build time.
 const contractOverride =
   typeof process === "undefined" ? undefined : process.env.NEXT_PUBLIC_DOCKET_CONTRACT_ID;
