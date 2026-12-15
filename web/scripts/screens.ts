@@ -1,7 +1,7 @@
 /**
  * Screenshots: seeds a throwaway Judge Mode merchant on Testnet with example invoices, then
  * captures the app at 390, 820, 1440 and 1920 px into docs/screens/<phase>/.
- * Usage: node scripts/screens.ts [phase-3|phase-4], with the app running locally (`npm run start`,
+ * Usage: node scripts/screens.ts [phase-3|phase-4|phase-5] (phase-5 is every route at every width), with the app running locally (`npm run start`,
  * port 3000, or set DOCKET_BASE_URL). Never touches the demo instance.
  */
 import { Keypair } from "@stellar/stellar-sdk";
@@ -89,7 +89,21 @@ console.log(`seeded contract ${data.contractId}`);
 const proxy = process.env.HTTPS_PROXY ?? process.env.https_proxy;
 const browser = await chromium.launch(proxy ? { proxy: { server: proxy, bypass: "localhost,127.0.0.1" } } : {});
 const pay = (id: bigint) => `/pay/${data.contractId}/${id}`;
-if (PHASE === "phase-4") {
+if (PHASE === "phase-5") {
+  for (const width of WIDTHS) {
+    await shoot(browser, "home", "/", width, null, 1200);
+    await shoot(browser, "dashboard", "/app", width, data.judge, 9000);
+    await shoot(browser, "new-invoice", "/app/new", width, data.judge, 3000);
+    await shoot(browser, "deposits", "/app/deposits", width, data.judge, 8000);
+    await shoot(browser, "app-proof", "/app/proof", width, data.judge, 10000);
+    await shoot(browser, "pay-open", pay(data.open), width, null, 5000);
+    await shoot(browser, "pay-short", pay(data.short), width, null, 5000);
+    await shoot(browser, "pay-receipt", pay(data.paid), width, null, 7000);
+    await shoot(browser, "pay-invalid", "/pay/not-a-contract/1", width, null, 800);
+    await shoot(browser, "judge", "/judge", width, data.judge, 3000);
+    await shoot(browser, "proof", "/proof", width, null, 12000);
+  }
+} else if (PHASE === "phase-4") {
   for (const width of WIDTHS) {
     await shoot(browser, "judge", "/judge", width, data.judge, 3000);
     await shoot(browser, "proof", "/proof", width, null, 12000);
