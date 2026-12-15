@@ -151,6 +151,16 @@ function Summary({ invoice, merchant, contractId, known }: { invoice: Invoice; m
         </p>
       )}
       <div className={styles.foot}>
+        <div className={styles.how}>
+          <div>
+            <b>Pay on this page</b>
+            Your wallet signs and the contract moves the XLM and records it in one transaction: Recorded by contract.
+          </div>
+          <div>
+            <b>Send to the address</b>
+            The contract is not called. The merchant's dashboard books it once it lands: Booked by merchant.
+          </div>
+        </div>
         <p>Testnet XLM has no real value. Docket runs on Stellar Testnet only.</p>
       </div>
     </section>

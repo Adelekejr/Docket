@@ -123,6 +123,9 @@ function pageVisible(): boolean {
   return typeof document === "undefined" || document.visibilityState === "visible";
 }
 
+/** RPC errors arrive as plain `{ code, message }` objects, not Error instances. */
 function errorText(failure: unknown): string {
-  return failure instanceof Error ? failure.message : String(failure);
+  if (failure instanceof Error) return failure.message;
+  if (typeof failure === "object" && failure !== null && "message" in failure) return String(failure.message);
+  return String(failure);
 }

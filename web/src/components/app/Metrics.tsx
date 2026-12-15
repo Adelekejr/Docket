@@ -33,11 +33,9 @@ export function Metrics({ m }: { m: M | null }) {
       <div className={`${d.met} ${d.card} ${d.lift}`}>
         <div className={d.metTop}><span className="label">Needs a decision</span></div>
         <div className={d.metVal}><RollingNumber value={String(decisions)} /></div>
-        <div className={d.tags}>
-          <span>{m.surplus} surplus</span>
-          <span>{m.heldInClosed} held in closed</span>
-          <span>{m.unmatched} unmatched</span>
-        </div>
+        <p className={d.metNote}>
+          {m.surplus} surplus · {m.heldInClosed} held in closed · {m.unmatched} unmatched
+        </p>
       </div>
     </div>
   );

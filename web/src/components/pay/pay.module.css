@@ -31,7 +31,7 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   max-width: 1040px;
   margin: 0 auto;
@@ -262,7 +262,7 @@
 }
 @media (max-width: 900px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
   .ink,
@@ -293,4 +293,9 @@
   background: var(--teal-on-dark);
   transform-origin: left;
   transition: transform 0.9s var(--spring-soft, var(--ease-out));
+}
+@media (max-width: 600px) {
+  .page {
+    padding: 0 18px 40px;
+  }
 }

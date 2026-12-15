@@ -84,22 +84,6 @@
   color: var(--muted);
   margin-top: 8px;
 }
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 10px;
-}
-.tags span {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  font: 500 11.5px var(--font-mono);
-}
-
 /* Unbooked bar */
 .unb {
   display: flex;
@@ -182,9 +166,9 @@
 }
 .tr {
   display: grid;
-  grid-template-columns: 86px minmax(150px, 1fr) 96px 132px 150px 64px;
+  grid-template-columns: 86px minmax(130px, 1fr) 96px 124px 140px 64px;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-height: 58px;
   padding: 0 12px;
   border-bottom: 1px solid var(--line);
@@ -461,6 +445,7 @@ button.tr:hover {
     overflow-x: auto;
     gap: 12px;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: 10px;
     margin: 0 -10px;
     padding: 0 10px 6px;
     scrollbar-width: none;
