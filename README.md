@@ -80,6 +80,13 @@ Other commands:
 - `book` trusts the merchant. The Proof Inspector is the check, not the contract.
 - The contract has not been audited, and soroban-sdk 30.0.0 is itself flagged "not yet audited". Before real money it needs an independent audit.
 - Testnet only. No Mainnet deployment, no network switch.
+- `cargo audit` (run 15 Dec 2026 against the 1,650-advisory database, 227 crates in `contract/Cargo.lock`) reports 2 vulnerabilities and 2 warnings, all in crates pulled in by soroban-sdk 30.0.0's `testutils` feature, which only the tests use. `cargo tree --target wasm32v1-none -e normal` shows none of them in the deployed wasm:
+  - crypto-bigint 0.5.5, RUSTSEC-2026-0387 (timing variability in constant-time operations; fixed in 0.7.6 or newer)
+  - curve25519-dalek 4.1.3, RUSTSEC-2026-0620 (AVX-512 scalar multiplication bug; fixed in 5.1.0 or newer)
+  - unmaintained: chrono 0.4.46 (RUSTSEC-2026-0543), paste 1.0.15 (RUSTSEC-2024-0436)
+
+  They come from soroban-sdk itself, so we cannot upgrade them without a new soroban-sdk release.
+- Client name and note are stored on-chain, so anyone can read them. The create-invoice form says so. Do not put private details in them.
 - One payer wallet per invoice, one token (native XLM) per contract.
 - Few wallets can send to W addresses yet. Freighter 5.52 or newer can, according to its release notes; we have not tested sending to a W address from Freighter itself.
 - **The keeper only sees the last ~7 days.** It reads events from Testnet RPC, which keeps about 7 days of history. A W-address payment that is not booked within that window can no longer be found by the keeper, so the merchant should open the dashboard at least once a week. `pay` payments are recorded by the contract and are not affected.
