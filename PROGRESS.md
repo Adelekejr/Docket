@@ -114,3 +114,30 @@ Deviations from CLAUDE.md:
 - `/judge` from the hero is a Phase 4 route; it is a 404 until then.
 Open questions for Hammed: approve the two type packages; approve the homepage copy (list in the report); the hero now shows one payment (Open to Paid), not 100 + 150; keep or drop the Tavi Rentals part-paid ledger row?
 Not verified: real Freighter signing in a browser (no extension in the sandbox); the keeper once stopped during a screenshot run with an unreadable error (likely an RPC rate limit, not reproduced); the error text is now readable.
+
+## Phase 4: walkthrough, proof, docs  (15 Dec 2026, WAT)
+Done:
+- Before Phase 4 (Hammed, 15 Dec): homepage motion videos `docs/screens/phase-3/homepage-motion-1440.webm` (2.0 MB, 23 s) and `-390.webm` (1.7 MB, 31 s); part-paid row dropped from the homepage ledger; keeper retries a failed scan once after 2 s before Failed (doc first in `docs/KEEPER.md`, 2 new runner tests).
+- Freighter checks (extension 5.54.0 built from its public GitHub source; the Chrome Web Store download host is blocked here), loaded into Playwright's Chromium:
+  - Payer: connect, then `pay` signed in Freighter's Confirm Transaction popup on Test Net: Recorded by contract, tx `4a08af73d355ed8b674ba3d5850db9951617860f1010d8a9633eab0c779cd58a`.
+  - Merchant: connect, "Deploy my Docket contract" (signed in Freighter) made `CASBD4GK6EDXIQ4WLBH4ATJ2LRRUUZTTNLF6B42KI23LR4EL77AJL3HE`, then create_invoice signed in Freighter. So a Freighter user can create their own instance; not Judge Mode only.
+  - The check script lives outside the repo (it needs the extension build and its test-only mnemonic library).
+- `docs/APP-STATES.md` Judge Walkthrough table, then `client/src/flows/walkthrough.ts` with matrix tests.
+- `/judge`: five live scenarios (exact payment, accidental short payment, overpay then surplus refund, payment to the W address booked by the keeper, stray deposit returned) plus the Expired path from `deployments/aging.json`, unrun steps shown as scheduled.
+- `/proof`: every recorded transaction (`deployments/proof.json`) with explorer links, and a live Proof Inspector on the real W-address payment (contract `CBG65R3M...HKR5Q`, INV-0001): Paid, Booked by merchant, "Matches the chain".
+- `npm run check-proof` decodes each recorded tx from Horizon and checks it exists, succeeded and touched the listed contract. It caught 3 entries I had grouped under the wrong contract; fixed with per-item contract IDs.
+- README (what, who, how to run, trust model, known limits, mocked/unfinished, future), AGENTS.md, MIT LICENSE, `npm run demo`, Node engines >= 22.18.
+- Screenshots `docs/screens/phase-4/`: judge and proof at 390, 820, 1440, 1920, plus the walkthrough after a live W-address run at 1440 and 390.
+In progress: aging finish (scheduled task, Fri 18 Dec 08:40 WAT). INV-1 untouched.
+Next: Phase 5 (on Hammed's go-ahead). After 18 Dec: rebuild so `/judge` shows the finished Expired path, run `npm run check-proof`.
+Tests run:
+- `cargo test` -> 96 passed. `npm test` -> client 285 passed, web 4 passed. `npm run typecheck` -> clean.
+- `npm run smoke` (local `next start`, Testnet) -> 2 passed: Judge Mode pay, and all five walkthrough scenarios (1.4 min).
+- `npm run check-proof` -> 25 of 25 transactions check out.
+- Fresh clone (empty folder, `git clone` of the private remote at 344f2d7): `npm run demo` -> installed (18 s), built, started first try, all routes 200. In that clone: `npm run smoke` 2 passed, `npm test` 285 + 4 passed, typecheck clean, `check-proof` 25/25, `cargo test` 96 passed.
+Builds run: `next build` -> passed, 9 routes.
+Deviations from CLAUDE.md:
+- `/judge` adds a "Payment to the W address" scenario next to the brief's list (it is the main demo path).
+- Stellar Registry publish skipped (optional, cut first).
+Open questions for Hammed: README wording needs your approval (it is new copy); the `/judge` and `/proof` page texts too.
+Not verified: Freighter from the Chrome Web Store (we used a build from source of the same version); sending to a W address from Freighter itself; the Expired path's finishing steps (run on 18 Dec).
