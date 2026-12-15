@@ -1,6 +1,6 @@
-import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import type { NetworkConfig } from "./config.ts";
-import { invokeContract, readContract, type Signer, type Submitted } from "./tx.ts";
+import { invokeContract, readContract, rpcServer, type Signer, type Submitted } from "./tx.ts";
 
 export const STATES = [
   "Open",
@@ -224,6 +224,17 @@ export class DocketContract {
   async lastBooking(): Promise<{ ledger: number; eventIndex: number } | null> {
     const raw = await this.read<[number, number] | undefined>("last_booking");
     return raw ? { ledger: Number(raw[0]), eventIndex: Number(raw[1]) } : null;
+  }
+
+  /** Ledgers left before the invoice record expires (archives). */
+  async invoiceTtl(id: bigint): Promise<number> {
+    const server = rpcServer(this.config);
+    const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Invoice"), u64(id)]);
+    const [entry, latest] = await Promise.all([
+      server.getContractData(this.contractId, key, rpc.Durability.Persistent),
+      server.getLatestLedger(),
+    ]);
+    return (entry.liveUntilLedgerSeq ?? 0) - latest.sequence;
   }
 
   async unaccounted(): Promise<bigint> {

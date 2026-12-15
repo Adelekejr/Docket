@@ -1,4 +1,4 @@
-import { StrKey, scValToNative, type xdr } from "@stellar/stellar-sdk";
+import { Address, StrKey, scValToNative, xdr, type rpc } from "@stellar/stellar-sdk";
 import type { NetworkConfig } from "./config.ts";
 import { rpcServer } from "./tx.ts";
 
@@ -73,4 +73,67 @@ export async function transferEvent(
   const [first, ...rest] = await transfersInTransaction(config, txHash, contractId);
   if (!first || rest.length > 0) throw new Error(`expected one transfer to ${contractId} in ${txHash}`);
   return first;
+}
+
+export interface ContractScan {
+  /** Transfers of the network token to the contract, in chain order. */
+  transfers: TransferEvent[];
+  /** Transactions that carry Docket's own payment_recorded event (`pay` calls). */
+  payTxs: Set<string>;
+  latestLedger: number;
+}
+
+const PAGE = 100;
+const topic = (sym: string) => xdr.ScVal.scvSymbol(sym).toXDR("base64");
+
+/** Event index from an RPC event id `<TOID>-<index>`. */
+export function eventIndexFromId(id: string): number {
+  const match = /^\d+-(\d+)$/.exec(id);
+  if (!match) throw new Error(`unexpected event id ${id}`);
+  return Number(match[1]);
+}
+
+function toTransfer(config: NetworkConfig, e: rpc.Api.EventResponse): TransferEvent | null {
+  const transfer = parseTransfer(e.topic, e.value);
+  if (!transfer) return null;
+  return {
+    txHash: e.txHash,
+    eventIndex: eventIndexFromId(e.id),
+    ledger: e.ledger,
+    ledgerClosedAt: BigInt(Math.floor(Date.parse(e.ledgerClosedAt) / 1000)),
+    token: config.token,
+    ...transfer,
+  };
+}
+
+/** Reads, from `startLedger` on, the token transfers to the contract and its `pay` transactions. */
+export async function scanContract(
+  config: NetworkConfig,
+  contractId: string,
+  startLedger: number,
+): Promise<ContractScan> {
+  const server = rpcServer(config);
+  const filters: rpc.Api.EventFilter[] = [
+    {
+      type: "contract",
+      contractIds: [config.token],
+      topics: [[topic("transfer"), "*", Address.fromString(contractId).toScVal().toXDR("base64"), "*"]],
+    },
+    { type: "contract", contractIds: [contractId], topics: [[topic("payment_recorded"), "*"]] },
+  ];
+  const scan: ContractScan = { transfers: [], payTxs: new Set(), latestLedger: startLedger };
+  let page = await server.getEvents({ startLedger, filters, limit: PAGE });
+  for (;;) {
+    scan.latestLedger = page.latestLedger;
+    for (const e of page.events) {
+      const from = e.contractId?.toString();
+      if (from === contractId) scan.payTxs.add(e.txHash);
+      else {
+        const transfer = toTransfer(config, e);
+        if (transfer) scan.transfers.push(transfer);
+      }
+    }
+    if (page.events.length < PAGE) return scan;
+    page = await server.getEvents({ cursor: page.cursor, filters, limit: PAGE });
+  }
 }
