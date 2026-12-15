@@ -173,10 +173,25 @@ Once an invoice is Expired, `book` is rejected whatever the `paid_at` or payer, 
 | `create_invoice` with client or note over its cap | `TextTooLong` |
 | `create_invoice` by anyone but the merchant | auth failure |
 | Any call on an unknown invoice id | `UnknownInvoice` |
-| `init` twice | `AlreadyInitialized` |
+| `init` twice | rejected by the host: `init` is the constructor, which only runs at deploy |
 | Any call on an uninitialised contract | `NotInitialized` |
 
 Merchant and token have no setter, so they cannot change after `init`.
+
+### Error codes
+
+Codes start at 101 so they never collide with the token contract's own error codes (1 to 13), which surface unchanged when a transfer inside `pay`, a payout or `return_stray` fails.
+
+| Code | Name | Code | Name |
+|---|---|---|---|
+| 101 | NotInitialized | 109 | LatePayment |
+| 102 | UnknownInvoice | 110 | DuplicateEvent |
+| 103 | InvalidAmount | 111 | ExceedsUnaccounted |
+| 104 | InvalidDueDate | 112 | BatchTooLarge |
+| 105 | TextTooLong | 113 | NotYetExpired |
+| 106 | WrongState | 114 | NothingHeld |
+| 107 | WrongPayer | 115 | Overflow |
+| 108 | PastDueDate | | |
 
 Order of checks inside a call: initialised, auth, invoice exists, state, then the amount and time guards, then arithmetic. A call that fails any check changes nothing.
 
@@ -198,7 +213,9 @@ Money the contract holds that no invoice owns: a W address with an unknown id, t
 - Invoices, bookings and seen-event markers live in persistent storage. Merchant, token and counters live in instance storage.
 - TTL numbers (ledgers, about 5 s each): every write or read that matters extends the entry to `EXTEND_TO = 518_400` (about 30 days) once its TTL drops below `THRESHOLD = 432_000` (about 25 days). The instance is extended the same way on every call. `extend_ttl(id)` is the public way to bump an invoice, its bookings and the instance.
 - Receipts are not permanent. They are kept alive by TTL extension and an archived entry can be restored with a restore transaction.
-- A missing or archived entry never reads as a state. A call on an unknown id returns `UnknownInvoice`; a call that touches an archived entry fails (behaviour confirmed on Testnet and recorded in PROGRESS.md). The client treats a failed read as "unavailable, restore needed".
+- `extend_ttl` and reads only extend an entry whose TTL has dropped below the threshold, so a call right after a write leaves the TTL unchanged.
+- Seen-event markers are not bumped by `extend_ttl` (that would mean looping over all bookings). An archived marker is still in the archive, so a duplicate `book` should still find it once the transaction restores it (follows from the restore behaviour below; not separately tested).
+- A missing or archived entry never reads as a state. A call on an unknown id returns `UnknownInvoice`. Since protocol 23, an archived persistent entry is restored inside the transaction that touches it: RPC simulation lists it under `archived_soroban_entries`, and the call then reads the record exactly as stored (seen on Testnet and in the SDK 30 test host; see PROGRESS.md). A transaction built without that restore data fails. The client treats any failed read as "unavailable, restore needed", never as a default state.
 
 ## Trust model
 

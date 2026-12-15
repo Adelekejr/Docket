@@ -1,11 +1,20 @@
 {
   "network": "testnet",
-  "contractId": "CDYZY23F42KNNXSR3U3HAOLJ7CQ3OY7Z5XJ5HGCSJ7TBKFZ34CIBLTOV",
-  "wasmHash": "9eb307323c1a098e26816255da413fcad981ddd77df7f638892c8fb6cb01a6ec",
-  "installTx": "45c48702c1c8b9abd66bc27333af6cb0ec31b697bbb3ffd35b046b04ab10f8d5",
-  "deployTx": "249cee7fbb2041d6252c4059719518ad5cce2ec8d6752b220da39bb1137417a8",
-  "deployLedger": 6253649,
+  "contractId": "CC43JTDOZAB767SG7ODIT2BHEGZ2XVRYJPK43QQ3T27R5MPPTU5DEG4C",
+  "wasmHash": "e8faa05cb5d257f3ea939d7701f72aeb75f3f9570b0c1693696ebfb8f381f371",
+  "installTx": "b55d7bfca021cf69cad56a488f5b064804c1621f044bdeab659b6ea0f1b7136a",
+  "deployTx": "c09e42127f1f2a97f7e4f3f39b6286373d1e06a1138304a94618e01fda3398f0",
+  "deployLedger": 6253812,
   "merchant": "GBGLKHONXF45INL7F4HSJQEFH4Z6ZCNK6NSAMZPKAS74YOV3RAERXZZZ",
   "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-  "build": "minimal (init, create_invoice, pay)"
+  "knownWasmHashes": [
+    "e8faa05cb5d257f3ea939d7701f72aeb75f3f9570b0c1693696ebfb8f381f371"
+  ],
+  "milestone": {
+    "build": "minimal (init, create_invoice, pay)",
+    "contractId": "CDYZY23F42KNNXSR3U3HAOLJ7CQ3OY7Z5XJ5HGCSJ7TBKFZ34CIBLTOV",
+    "wasmHash": "9eb307323c1a098e26816255da413fcad981ddd77df7f638892c8fb6cb01a6ec",
+    "deployTx": "249cee7fbb2041d6252c4059719518ad5cce2ec8d6752b220da39bb1137417a8",
+    "deployLedger": 6253649
+  }
 }
