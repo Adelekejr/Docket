@@ -1,0 +1,76 @@
+import { StrKey, scValToNative, type xdr } from "@stellar/stellar-sdk";
+import type { NetworkConfig } from "./config.ts";
+import { rpcServer } from "./tx.ts";
+
+/** One SAC `transfer` event, located by (txHash, eventIndex). */
+export interface TransferEvent {
+  txHash: string;
+  /** Position of the event among the transaction's contract events, in order. */
+  eventIndex: number;
+  ledger: number;
+  /** Close time of the event's ledger, unix seconds. */
+  ledgerClosedAt: bigint;
+  token: string;
+  from: string;
+  to: string;
+  amount: bigint;
+  /** The invoice id carried by a transfer to a W address; null for a plain address. */
+  toMuxedId: bigint | null;
+  asset: string;
+}
+
+/** Reads a SAC transfer from its topics and data; null when it is not one. */
+export function parseTransfer(
+  topics: xdr.ScVal[],
+  data: xdr.ScVal,
+): Pick<TransferEvent, "from" | "to" | "amount" | "toMuxedId" | "asset"> | null {
+  if (topics.length !== 4 || scValToNative(topics[0]) !== "transfer") return null;
+  const value = scValToNative(data) as bigint | { amount: bigint; to_muxed_id?: bigint };
+  const amount = typeof value === "bigint" ? value : value.amount;
+  const muxed = typeof value === "bigint" ? undefined : value.to_muxed_id;
+  return {
+    from: String(scValToNative(topics[1])),
+    to: String(scValToNative(topics[2])),
+    amount: BigInt(amount),
+    toMuxedId: muxed === undefined ? null : BigInt(muxed),
+    asset: String(scValToNative(topics[3])),
+  };
+}
+
+/** The network token's transfer events to `contractId` inside one transaction (RPC, last ~7 days). */
+export async function transfersInTransaction(
+  config: NetworkConfig,
+  txHash: string,
+  contractId: string,
+): Promise<TransferEvent[]> {
+  const tx = await rpcServer(config).getTransaction(txHash);
+  if (tx.status !== "SUCCESS") throw new Error(`transaction ${txHash} is ${tx.status}`);
+  const events = (tx.events?.contractEventsXdr ?? []).flat();
+  const found: TransferEvent[] = [];
+  events.forEach((event, eventIndex) => {
+    if (!event.contractId) return;
+    const token = StrKey.encodeContract(Uint8Array.from(event.contractId.value));
+    const transfer = parseTransfer(event.body.v0.topics, event.body.v0.data);
+    if (token !== config.token || !transfer || transfer.to !== contractId) return;
+    found.push({
+      txHash,
+      eventIndex,
+      ledger: tx.ledger,
+      ledgerClosedAt: BigInt(tx.createdAt),
+      token,
+      ...transfer,
+    });
+  });
+  return found;
+}
+
+/** The single transfer to `contractId` in a transaction. */
+export async function transferEvent(
+  config: NetworkConfig,
+  txHash: string,
+  contractId: string,
+): Promise<TransferEvent> {
+  const [first, ...rest] = await transfersInTransaction(config, txHash, contractId);
+  if (!first || rest.length > 0) throw new Error(`expected one transfer to ${contractId} in ${txHash}`);
+  return first;
+}

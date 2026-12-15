@@ -1,0 +1,15 @@
+{
+  "name": "docket",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client"
+  ],
+  "scripts": {
+    "test": "npm test --workspace client",
+    "typecheck": "npm run typecheck --workspace client",
+    "e2e": "npm run e2e --workspace client",
+    "seed-aging": "npm run seed-aging --workspace client",
+    "demo-w-payment": "npm run demo-w-payment --workspace client"
+  }
+}
