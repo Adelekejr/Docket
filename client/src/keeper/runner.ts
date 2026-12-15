@@ -88,7 +88,6 @@ export class KeeperRunner {
     try {
       const from = this.nextFrom ?? (await this.ports.cursorLedger());
       if (from < (await this.ports.oldestLedger())) {
-        this.dispatch({ type: "GAP_TOO_LARGE" });
         this.dispatch({ type: "NETWORK_ERROR", error: HISTORY_TOO_OLD });
         return;
       }

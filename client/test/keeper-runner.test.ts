@@ -116,7 +116,7 @@ describe("keeper runner", () => {
     const { ports, log } = chain([], { oldest: 50 });
     const { r, seen } = runner(ports);
     await r.start();
-    expect(seen).toEqual(["Scanning", "ScanningHorizon", "Failed"]);
+    expect(seen).toEqual(["Scanning", "Failed"]);
     expect(r.state.error).toBe(HISTORY_TOO_OLD);
     expect(log).toEqual([]);
   });

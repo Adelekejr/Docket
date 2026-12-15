@@ -4,7 +4,6 @@ import type { TransferEvent } from "../events.ts";
 export type KeeperStatus =
   | "Idle"
   | "Scanning"
-  | "ScanningHorizon"
   | "PendingBooking"
   | "Booking"
   | "Synced"
@@ -26,7 +25,6 @@ export interface KeeperState {
 
 export type KeeperEvent =
   | { type: "START" }
-  | { type: "GAP_TOO_LARGE" }
   | { type: "SCAN_OK_PENDING"; pending: BookEntry[]; strays: Stray[]; scannedTo: number }
   | { type: "SCAN_OK_NONE"; strays: Stray[]; scannedTo: number }
   | { type: "BOOK_CLICKED" }
@@ -46,9 +44,6 @@ export const INITIAL: KeeperState = {
   error: null,
 };
 
-const scanning = (s: KeeperState): s is KeeperState & { status: "Scanning" | "ScanningHorizon" } =>
-  s.status === "Scanning" || s.status === "ScanningHorizon";
-
 /** The keeper state machine of docs/KEEPER.md. A pair not in the table returns `state` unchanged. */
 export function keeperReducer(state: KeeperState, event: KeeperEvent): KeeperState {
   switch (event.type) {
@@ -56,10 +51,8 @@ export function keeperReducer(state: KeeperState, event: KeeperEvent): KeeperSta
       return INITIAL;
     case "START":
       return state.status === "Idle" ? { ...state, status: "Scanning", error: null } : state;
-    case "GAP_TOO_LARGE":
-      return state.status === "Scanning" ? { ...state, status: "ScanningHorizon" } : state;
     case "SCAN_OK_PENDING":
-      return scanning(state) && event.pending.length > 0
+      return state.status === "Scanning" && event.pending.length > 0
         ? {
             ...state,
             status: "PendingBooking",
@@ -70,7 +63,7 @@ export function keeperReducer(state: KeeperState, event: KeeperEvent): KeeperSta
           }
         : state;
     case "SCAN_OK_NONE":
-      return scanning(state)
+      return state.status === "Scanning"
         ? { ...state, status: "Synced", pending: [], strays: event.strays, scannedTo: event.scannedTo, error: null }
         : state;
     case "BOOK_CLICKED":
@@ -86,7 +79,7 @@ export function keeperReducer(state: KeeperState, event: KeeperEvent): KeeperSta
     case "TICK":
       return state.status === "Synced" ? { ...state, status: "Scanning" } : state;
     case "NETWORK_ERROR":
-      return scanning(state) || state.status === "Booking"
+      return state.status === "Scanning" || state.status === "Booking"
         ? { ...state, status: "Failed", error: event.error }
         : state;
     case "RETRY":
