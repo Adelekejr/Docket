@@ -22,8 +22,7 @@ const ROWS: Row[] = [
   { client: "Lumen Bakery Co.", wid: "W…AAAB", due: "80.00", start: ["Open", "0.00"], end: ["Paid", "80.00"], chip: "+80.00" },
   { client: "Mira Kovač", wid: "W…AAAC", due: "120.00", start: ["Open", "0.00"], end: ["Paid", "120.00"], chip: "+120.00" },
   { client: "Northwind Print", wid: "W…AAAD", due: "400.00", start: ["Paid", "400.00"], end: ["Settled", "400.00"], chip: null },
-  { client: "Tavi Rentals", wid: "W…AAAE", due: "1,200.00", start: ["Open", "0.00"], end: ["PartiallyPaid", "600.00"], chip: "+600.00" },
-  { client: "Halden & Oak Studio", wid: "W…AAAF", due: "250.00", start: ["Open", "0.00"], end: ["Paid", "250.00"], chip: "+250.00" },
+  { client: "Halden & Oak Studio", wid: "W…AAAE", due: "250.00", start: ["Open", "0.00"], end: ["Paid", "250.00"], chip: "+250.00" },
 ];
 const BEAT = 1700;
 

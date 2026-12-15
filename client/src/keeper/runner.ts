@@ -22,6 +22,9 @@ export class UserDeclined extends Error {}
 export const HISTORY_TOO_OLD =
   "History older than about 7 days cannot be scanned. Unbooked payments sent before then are not shown; open the dashboard at least once a week.";
 
+/** Backoff before the one automatic retry of a failed scan (docs/KEEPER.md). */
+export const SCAN_RETRY_MS = 2_000;
+
 const strayKey = (s: Stray) => `${s.event.txHash}:${s.event.eventIndex}`;
 
 export class KeeperRunner {
@@ -30,11 +33,16 @@ export class KeeperRunner {
   private readonly ports: KeeperPorts;
   private readonly autoBook: boolean;
   private readonly onChange: (state: KeeperState) => void;
+  private readonly retryDelayMs: number;
 
-  constructor(ports: KeeperPorts, options: { autoBook: boolean; onChange: (state: KeeperState) => void }) {
+  constructor(
+    ports: KeeperPorts,
+    options: { autoBook: boolean; onChange: (state: KeeperState) => void; retryDelayMs?: number },
+  ) {
     this.ports = ports;
     this.autoBook = options.autoBook;
     this.onChange = options.onChange;
+    this.retryDelayMs = options.retryDelayMs ?? SCAN_RETRY_MS;
   }
 
   private dispatch(event: KeeperEvent) {
@@ -85,11 +93,26 @@ export class KeeperRunner {
 
   private async scan(): Promise<void> {
     if (this.state.status !== "Scanning") return;
+    let outcome = await this.scanOnce();
+    if (outcome.kind === "failed") {
+      await new Promise((resolve) => setTimeout(resolve, this.retryDelayMs));
+      if (this.state.status !== "Scanning") return;
+      outcome = await this.scanOnce();
+    }
+    if (outcome.kind === "failed") this.dispatch({ type: "NETWORK_ERROR", error: outcome.error });
+    if (outcome.kind !== "ok") return;
+    // A failed TTL bump is tried again on the next scan; it never blocks booking.
+    await this.ports.keepAlive().catch(() => undefined);
+    if (this.autoBook) await this.bookPending();
+  }
+
+  /** One read of the chain. "failed" is a network or RPC failure that may pass on a retry. */
+  private async scanOnce(): Promise<{ kind: "ok" } | { kind: "stopped" } | { kind: "failed"; error: string }> {
     try {
       const from = this.nextFrom ?? (await this.ports.cursorLedger());
       if (from < (await this.ports.oldestLedger())) {
         this.dispatch({ type: "NETWORK_ERROR", error: HISTORY_TOO_OLD });
-        return;
+        return { kind: "stopped" };
       }
       const scan = await this.ports.scan(from);
       const found = await classify(scan, (entries) => this.ports.simulateBook(entries));
@@ -101,13 +124,10 @@ export class KeeperRunner {
         this.nextFrom = found.pending[0].ledger;
         this.dispatch({ type: "SCAN_OK_PENDING", pending: found.pending, ...common });
       } else this.dispatch({ type: "SCAN_OK_NONE", ...common });
+      return { kind: "ok" };
     } catch (failure) {
-      this.dispatch({ type: "NETWORK_ERROR", error: errorText(failure) });
-      return;
+      return { kind: "failed", error: errorText(failure) };
     }
-    // A failed TTL bump is tried again on the next scan; it never blocks booking.
-    await this.ports.keepAlive().catch(() => undefined);
-    if (this.autoBook) await this.bookPending();
   }
 
   /** Polls while the page is visible. Returns the function that stops polling. */

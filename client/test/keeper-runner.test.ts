@@ -21,16 +21,18 @@ function transfer(id: bigint | null, ledger: number, tx: number): TransferEvent 
 }
 
 /** A fake chain: transfers by ledger, a set of booked events, and a script of failures. */
-function chain(transfers: TransferEvent[], options: { oldest?: number; bookFails?: unknown } = {}) {
+function chain(transfers: TransferEvent[], options: { oldest?: number; bookFails?: unknown; scanFails?: unknown[] } = {}) {
   const booked = new Set<string>();
   const key = (e: { txHash: string; eventIndex: number }) => `${e.txHash}:${e.eventIndex}`;
   const log: string[] = [];
   let bookFails = options.bookFails;
+  const scanFails = [...(options.scanFails ?? [])];
   const ports: KeeperPorts = {
     cursorLedger: async () => 10,
     oldestLedger: async () => options.oldest ?? 1,
     scan: async (from): Promise<ContractScan> => {
       log.push(`scan ${from}`);
+      if (scanFails.length) throw scanFails.shift();
       return { transfers: transfers.filter((t) => t.ledger >= from), payTxs: new Set(), latestLedger: 99 };
     },
     simulateBook: async (entries: BookEntry[]) => {
@@ -55,7 +57,7 @@ function chain(transfers: TransferEvent[], options: { oldest?: number; bookFails
 
 function runner(ports: KeeperPorts, autoBook = false) {
   const seen: KeeperStatus[] = [];
-  const r = new KeeperRunner(ports, { autoBook, onChange: (s) => seen.push(s.status) });
+  const r = new KeeperRunner(ports, { autoBook, onChange: (s) => seen.push(s.status), retryDelayMs: 0 });
   return { r, seen };
 }
 
@@ -110,6 +112,25 @@ describe("keeper runner", () => {
     expect(r.state).toMatchObject({ status: "Failed", error: "fetch failed" });
     await r.retry();
     expect(r.state.status).toBe("PendingBooking");
+  });
+
+  it("retries a failed scan once on its own and stays Scanning until it works", async () => {
+    const { ports, log } = chain([], { scanFails: [{ code: 429, message: "rate limited" }] });
+    const { r, seen } = runner(ports);
+    await r.start();
+    expect(seen).toEqual(["Scanning", "Synced"]);
+    expect(log.filter((l) => l.startsWith("scan"))).toHaveLength(2);
+  });
+
+  it("stops after the one retry also fails, with a readable reason", async () => {
+    const { ports, log } = chain([], { scanFails: [new Error("fetch failed"), { code: 429, message: "rate limited" }] });
+    const { r, seen } = runner(ports);
+    await r.start();
+    expect(seen).toEqual(["Scanning", "Failed"]);
+    expect(r.state.error).toBe("rate limited");
+    expect(log.filter((l) => l.startsWith("scan"))).toHaveLength(2);
+    await r.retry();
+    expect(r.state.status).toBe("Synced");
   });
 
   it("stops with a clear reason when the cursor is older than the RPC window", async () => {
