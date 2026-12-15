@@ -2,6 +2,9 @@
   "name": "docket",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "workspaces": [
     "client",
     "web"
@@ -16,6 +19,8 @@
     "check-proof": "npm run check-proof --workspace client",
     "dev": "npm run dev --workspace web",
     "build": "npm run build --workspace web",
-    "start": "npm run start --workspace web"
+    "start": "npm run start --workspace web",
+    "smoke": "npm run smoke --workspace web",
+    "demo": "npm ci && npm run build && npm run start"
   }
 }

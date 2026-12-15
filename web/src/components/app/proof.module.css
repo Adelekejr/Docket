@@ -46,7 +46,7 @@
 }
 .cr {
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1fr) 18px;
+  grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) 18px;
   gap: 8px;
   align-items: center;
   min-height: 32px;

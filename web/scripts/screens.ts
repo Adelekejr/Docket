@@ -1,7 +1,8 @@
 /**
- * Phase 3 screenshots: seeds a throwaway Judge Mode merchant on Testnet with example invoices,
- * then captures the app at 390, 820, 1440 and 1920 px into docs/screens/phase-3/.
- * Needs `npm run start --workspace web` on port 3100. Never touches the demo instance.
+ * Screenshots: seeds a throwaway Judge Mode merchant on Testnet with example invoices, then
+ * captures the app at 390, 820, 1440 and 1920 px into docs/screens/<phase>/.
+ * Usage: node scripts/screens.ts [phase-3|phase-4], with the app running locally (`npm run start`,
+ * port 3000, or set DOCKET_BASE_URL). Never touches the demo instance.
  */
 import { Keypair } from "@stellar/stellar-sdk";
 import { chromium, type Browser } from "@playwright/test";
@@ -11,8 +12,9 @@ import { fund } from "@docket/client/friendbot";
 import { deployInstance, throwawayWallet } from "@docket/client/sandbox";
 import { keypairSigner } from "@docket/client/tx";
 
-const BASE = process.env.DOCKET_BASE_URL ?? "http://localhost:3100";
-const OUT = new URL("../../docs/screens/phase-3/", import.meta.url).pathname;
+const BASE = process.env.DOCKET_BASE_URL ?? "http://localhost:3000";
+const PHASE = process.argv[2] ?? "phase-3";
+const OUT = new URL(`../../docs/screens/${PHASE}/`, import.meta.url).pathname;
 const WIDTHS = [390, 820, 1440, 1920];
 const XLM = 10_000_000n;
 
@@ -65,21 +67,46 @@ async function shoot(browser: Browser, name: string, path: string, width: number
   await page.close();
 }
 
+/** The walkthrough after a live run of the W-address scenario, at 1440 and 390. */
+async function shootRun(browser: Browser, judge: string) {
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: width > 600 ? 900 : 844 }, deviceScaleFactor: 2 });
+    await page.addInitScript((value) => sessionStorage.setItem("docket:judge:testnet", value), judge);
+    await page.goto(`${BASE}/judge`, { waitUntil: "load" });
+    const scenarios = page.getByRole("navigation", { name: "Scenarios" });
+    await scenarios.getByRole("button", { name: /Payment to the W address/ }).click();
+    await page.getByRole("button", { name: "Run this scenario" }).click();
+    await scenarios.getByRole("button", { name: /Payment to the W address/ }).getByText("Done").waitFor({ timeout: 180_000 });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${OUT}judge-run-${width}.png`, fullPage: true });
+    console.log(`judge-run-${width}.png`);
+    await page.close();
+  }
+}
+
 const data = await seed();
 console.log(`seeded contract ${data.contractId}`);
 const proxy = process.env.HTTPS_PROXY ?? process.env.https_proxy;
 const browser = await chromium.launch(proxy ? { proxy: { server: proxy, bypass: "localhost,127.0.0.1" } } : {});
 const pay = (id: bigint) => `/pay/${data.contractId}/${id}`;
-for (const width of WIDTHS) {
-  await shoot(browser, "home", "/", width, null, 1200);
-  await shoot(browser, "dashboard", "/app", width, data.judge, 9000);
-  await shoot(browser, "new-invoice", "/app/new", width, data.judge, 3000);
-  await shoot(browser, "pay-open", pay(data.open), width, null, 5000);
-  await shoot(browser, "pay-short", pay(data.short), width, null, 5000);
-  await shoot(browser, "pay-receipt", pay(data.paid), width, null, 7000);
+if (PHASE === "phase-4") {
+  for (const width of WIDTHS) {
+    await shoot(browser, "judge", "/judge", width, data.judge, 3000);
+    await shoot(browser, "proof", "/proof", width, null, 12000);
+  }
+  await shootRun(browser, data.judge);
+} else {
+  for (const width of WIDTHS) {
+    await shoot(browser, "home", "/", width, null, 1200);
+    await shoot(browser, "dashboard", "/app", width, data.judge, 9000);
+    await shoot(browser, "new-invoice", "/app/new", width, data.judge, 3000);
+    await shoot(browser, "pay-open", pay(data.open), width, null, 5000);
+    await shoot(browser, "pay-short", pay(data.short), width, null, 5000);
+    await shoot(browser, "pay-receipt", pay(data.paid), width, null, 7000);
+  }
+  await shoot(browser, "deposits", "/app/deposits", 1440, data.judge, 8000);
+  await shoot(browser, "proof", "/app/proof", 1440, data.judge, 10000);
+  await shoot(browser, "dashboard-bottom-viewport", "/app", 390, data.judge, 9000, true);
+  await shoot(browser, "pay-invalid", "/pay/not-a-contract/1", 390, null, 800);
 }
-await shoot(browser, "deposits", "/app/deposits", 1440, data.judge, 8000);
-await shoot(browser, "proof", "/app/proof", 1440, data.judge, 10000);
-await shoot(browser, "dashboard-bottom-viewport", "/app", 390, data.judge, 9000, true);
-await shoot(browser, "pay-invalid", "/pay/not-a-contract/1", 390, null, 800);
 await browser.close();

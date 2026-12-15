@@ -12,7 +12,7 @@ export default function JudgePage() {
           <Wordmark id="judge-logo" />
         </Link>
         <nav className={styles.links} aria-label="Docket">
-          <Link className={buttonClass("ghost", "small")} href="/proof">
+          <Link className={buttonClass("line", "small")} href="/proof">
             Proof
           </Link>
           <Link className={buttonClass("ink", "small")} href="/app">

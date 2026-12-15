@@ -314,7 +314,7 @@ function FlowStatus({ payer }: { payer: Payer }) {
             View transaction ↗
           </a>
         </span>
-        <button type="button" className={buttonClass("ghost", "small")} onClick={payer.reset}>
+        <button type="button" className={buttonClass("line", "small")} onClick={payer.reset}>
           Done
         </button>
       </div>
@@ -323,7 +323,7 @@ function FlowStatus({ payer }: { payer: Payer }) {
     return (
       <div className={`${styles.status} ${styles.statusBad}`} role="alert">
         <span style={{ flex: 1 }}>{flow.error}</span>
-        <button type="button" className={buttonClass("ghost", "small")} onClick={payer.retry}>
+        <button type="button" className={buttonClass("line", "small")} onClick={payer.retry}>
           Try again
         </button>
       </div>

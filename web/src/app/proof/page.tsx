@@ -21,7 +21,7 @@ export default function ProofPage() {
           <Wordmark id="proof-logo" />
         </Link>
         <nav className={judge.links} aria-label="Docket">
-          <Link className={buttonClass("ghost", "small")} href="/judge">
+          <Link className={buttonClass("line", "small")} href="/judge">
             Walkthrough
           </Link>
           <Link className={buttonClass("ink", "small")} href="/app">

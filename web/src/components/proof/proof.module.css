@@ -26,11 +26,12 @@
 .groups {
   max-width: 1180px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  columns: 2;
+  column-gap: 16px;
 }
 .group {
+  break-inside: avoid;
+  margin-bottom: 16px;
   background: #fff;
   border-radius: var(--r-card);
   box-shadow: var(--shadow-card);
@@ -78,7 +79,7 @@
 }
 @media (max-width: 900px) {
   .groups {
-    grid-template-columns: minmax(0, 1fr);
+    columns: 1;
   }
   .feature,
   .group {
@@ -90,4 +91,20 @@
   .row > :first-child {
     grid-column: 1 / -1;
   }
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 11.5px var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.source::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
 }

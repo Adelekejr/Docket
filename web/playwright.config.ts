@@ -9,7 +9,7 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   use: {
-    baseURL: process.env.DOCKET_BASE_URL ?? "http://localhost:3100",
+    baseURL: process.env.DOCKET_BASE_URL ?? "http://localhost:3000",
     viewport: { width: 1440, height: 900 },
     proxy: proxy ? { server: proxy, bypass: "localhost,127.0.0.1" } : undefined,
   },

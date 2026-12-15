@@ -184,7 +184,7 @@ function ScenarioPanel(props: {
             <Link className={buttonClass("line")} href="/app">
               {invoiceLabel(invoiceId)} in the dashboard
             </Link>
-            <Link className={buttonClass("ghost")} href={`/pay/${contractId}/${invoiceId}`} target="_blank">
+            <Link className={buttonClass("line")} href={`/pay/${contractId}/${invoiceId}`} target="_blank">
               Its pay page ↗
             </Link>
           </>

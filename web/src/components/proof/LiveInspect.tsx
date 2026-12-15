@@ -63,7 +63,12 @@ export function LiveInspect() {
             contract just now. Below, the Payment Proof Inspector re-fetches the transfer from the chain and puts it next to the merchant's booking.
           </p>
           {read.bookings.map((b) => (
-            <ProofInspector key={`${b.txHash}:${b.eventIndex}`} contractId={contractId} invoiceId={invoiceId} booking={b} deployLedger={b.ledger} />
+            <div key={`${b.txHash}:${b.eventIndex}`} style={{ display: "grid", gap: 10 }}>
+              <span className={styles.source}>
+                {b.source === "Book" ? "Booked by merchant" : "Recorded by contract"} · {formatXlm(b.amount)} XLM
+              </span>
+              <ProofInspector contractId={contractId} invoiceId={invoiceId} booking={b} deployLedger={b.ledger} />
+            </div>
           ))}
         </>
       ) : null}
