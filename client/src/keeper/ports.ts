@@ -4,7 +4,7 @@ import { rpcServer, type Signer } from "../tx.ts";
 import type { KeeperPorts } from "./runner.ts";
 
 /** The contract's TTL threshold (contract/src/storage.rs): below it, extend_ttl changes something. */
-export const TTL_THRESHOLD = 432_000;
+const TTL_THRESHOLD = 432_000;
 
 const TERMINAL = new Set(["Settled", "Voided", "Expired"]);
 

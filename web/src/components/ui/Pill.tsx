@@ -1,7 +1,7 @@
 import type { State } from "@docket/client/contract";
 import styles from "./ui.module.css";
 
-export const STATE_LABEL: Record<State, string> = {
+const STATE_LABEL: Record<State, string> = {
   Open: "Open",
   PartiallyPaid: "Partially paid",
   Paid: "Paid",

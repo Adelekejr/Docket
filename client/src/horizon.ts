@@ -1,7 +1,7 @@
 import type { NetworkConfig } from "./config.ts";
 
 /** A transfer to the contract as Horizon reports it for a known transaction. */
-export interface HorizonTransfer {
+interface HorizonTransfer {
   txHash: string;
   ledger: number;
   from: string;

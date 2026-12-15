@@ -1,7 +1,7 @@
 /** Pay flow state machine, docs/APP-STATES.md "Pay flow". */
 export type PayStatus = "Idle" | "Funding" | "Signing" | "Submitting" | "Confirmed" | "Failed";
 
-export interface PayState {
+interface PayState {
   status: PayStatus;
   amount: bigint | null;
   hash: string | null;

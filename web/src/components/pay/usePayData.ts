@@ -9,7 +9,7 @@ import { rpcServer } from "@docket/client/tx";
 import { plainError } from "@/lib/errors";
 import { usePageVisible } from "@/lib/hooks";
 
-export type PayData =
+type PayData =
   | { status: "loading" }
   | { status: "notFound" }
   | { status: "unreadable"; error: string }

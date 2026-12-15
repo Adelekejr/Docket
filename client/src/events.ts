@@ -20,7 +20,7 @@ export interface TransferEvent {
 }
 
 /** Reads a SAC transfer from its topics and data; null when it is not one. */
-export function parseTransfer(
+function parseTransfer(
   topics: xdr.ScVal[],
   data: xdr.ScVal,
 ): Pick<TransferEvent, "from" | "to" | "amount" | "toMuxedId" | "asset"> | null {
@@ -87,7 +87,7 @@ const PAGE = 100;
 const topic = (sym: string) => xdr.ScVal.scvSymbol(sym).toXDR("base64");
 
 /** Event index from an RPC event id `<TOID>-<index>`. */
-export function eventIndexFromId(id: string): number {
+function eventIndexFromId(id: string): number {
   const match = /^\d+-(\d+)$/.exec(id);
   if (!match) throw new Error(`unexpected event id ${id}`);
   return Number(match[1]);
@@ -139,7 +139,7 @@ export async function scanContract(
 }
 
 /** A `pay` call as Docket's own payment_recorded event shows it. */
-export interface RecordedPayment {
+interface RecordedPayment {
   txHash: string;
   ledger: number;
   payer: string;

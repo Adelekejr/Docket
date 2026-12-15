@@ -14,7 +14,7 @@ export interface ScenarioContext {
   invoiceId: bigint | null;
 }
 
-export interface ScenarioStep {
+interface ScenarioStep {
   title: string;
   run(ctx: ScenarioContext): Promise<StepResult>;
 }

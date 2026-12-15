@@ -47,7 +47,7 @@ export function metrics(invoices: { invoice: Invoice; bookings: Booking[] }[], s
 
 export type ActionKind = "refundSurplus" | "withdraw" | "void" | "expire" | "refundPaid";
 
-export interface ActionRule {
+interface ActionRule {
   kind: ActionKind;
   label: string;
   allowed: boolean;
@@ -83,7 +83,7 @@ export function actions(invoice: Invoice, now: bigint): ActionRule[] {
   ];
 }
 
-export interface TrailStep {
+interface TrailStep {
   label: string;
   at: bigint | null;
   source?: Booking["source"];

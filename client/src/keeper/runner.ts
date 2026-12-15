@@ -23,7 +23,7 @@ export const HISTORY_TOO_OLD =
   "History older than about 7 days cannot be scanned. Unbooked payments sent before then are not shown; open the dashboard at least once a week.";
 
 /** Backoff before the one automatic retry of a failed scan (docs/KEEPER.md). */
-export const SCAN_RETRY_MS = 2_000;
+const SCAN_RETRY_MS = 2_000;
 
 const strayKey = (s: Stray) => `${s.event.txHash}:${s.event.eventIndex}`;
 

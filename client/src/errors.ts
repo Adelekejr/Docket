@@ -1,5 +1,5 @@
 /** Contract error codes (contract/src/error.rs) and what to tell a person about each. */
-export const CONTRACT_ERRORS = {
+const CONTRACT_ERRORS = {
   101: ["NotInitialized", "This contract was never set up."],
   102: ["UnknownInvoice", "There is no invoice with this number."],
   103: ["InvalidAmount", "The amount must be greater than zero."],

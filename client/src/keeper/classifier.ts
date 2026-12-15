@@ -5,14 +5,14 @@ import type { Stray } from "./reducer.ts";
 
 export const MAX_BOOK_BATCH = 20;
 
-export interface Classified {
+interface Classified {
   pending: BookEntry[];
   strays: Stray[];
   /** Last ledger whose events were all classified. */
   classifiedTo: number;
 }
 
-export function toEntry(event: TransferEvent, invoiceId: bigint): BookEntry {
+function toEntry(event: TransferEvent, invoiceId: bigint): BookEntry {
   return {
     id: invoiceId,
     amount: event.amount,

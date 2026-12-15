@@ -29,9 +29,9 @@ export type Row =
   | { id: bigint; ok: true; invoice: Invoice; bookings: Booking[] }
   | { id: bigint; ok: false; error: string };
 
-export type Load = { status: "loading" } | { status: "error"; error: string } | { status: "ready"; rows: Row[]; unaccounted: bigint };
+type Load = { status: "loading" } | { status: "error"; error: string } | { status: "ready"; rows: Row[]; unaccounted: bigint };
 
-export interface ActionState {
+interface ActionState {
   key: string;
   status: "pending" | "done" | "error";
   hash?: string;

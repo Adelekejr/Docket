@@ -1,16 +1,16 @@
 /** Damped spring settings: stiffness, damping and mass, as in a physics spring. */
-export interface Spring {
+interface Spring {
   stiffness: number;
   damping: number;
   mass: number;
 }
 
-export const SPRING_SNAPPY: Spring = { stiffness: 320, damping: 26, mass: 1 };
-export const SPRING_SOFT: Spring = { stiffness: 170, damping: 22, mass: 1 };
-export const SPRING_BOUNCY: Spring = { stiffness: 260, damping: 15, mass: 1 };
+const SPRING_SNAPPY: Spring = { stiffness: 320, damping: 26, mass: 1 };
+const SPRING_SOFT: Spring = { stiffness: 170, damping: 22, mass: 1 };
+const SPRING_BOUNCY: Spring = { stiffness: 260, damping: 15, mass: 1 };
 
 /** Simulates a spring from 0 to 1 and returns its samples until it settles, plus the time it took. */
-export function springSamples(spring: Spring, step = 1 / 120): { values: number[]; seconds: number } {
+function springSamples(spring: Spring, step = 1 / 120): { values: number[]; seconds: number } {
   let x = 0;
   let v = 0;
   const values = [0];
@@ -26,7 +26,7 @@ export function springSamples(spring: Spring, step = 1 / 120): { values: number[
 }
 
 /** A CSS `linear()` easing that follows the spring, thinned to about `points` stops. */
-export function springEasing(spring: Spring, points = 40): { easing: string; ms: number } {
+function springEasing(spring: Spring, points = 40): { easing: string; ms: number } {
   const { values, seconds } = springSamples(spring);
   const every = Math.max(1, Math.floor(values.length / points));
   const kept = values.filter((_, i) => i % every === 0 || i === values.length - 1);

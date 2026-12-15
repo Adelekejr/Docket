@@ -22,7 +22,7 @@ export function parseInvoiceAddress(address: string): { contractId: string; invo
   };
 }
 
-export type PayLink =
+type PayLink =
   | { ok: true; contractId: string; invoiceId: bigint }
   | { ok: false };
 
