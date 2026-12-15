@@ -76,3 +76,27 @@ Both buttons call the contract's `pay`. Testnet 1-Click Pay funds a fresh payer 
 | Submitting | Sending to Stellar Testnet. | Wait. |
 | Confirmed | Payment recorded by contract, with hash. | View receipt. |
 | Failed | What failed, or "You declined the signature." | Try again. |
+
+## Judge Walkthrough
+
+The `/judge` page runs one scenario at a time, live on Testnet, with the visitor's Judge Mode merchant and a throwaway payer (both session only). A scenario is a fixed list of steps (create, pay, transfer, wait for the keeper, refund, return). Each step is one or more real transactions or reads; the page shows every hash.
+
+| # | From | Event | To |
+|---|---|---|---|
+| 1 | Idle, Done, Failed | RUN (scenario, step count) | Running, step 0, no results |
+| 2 | Running | STEP_OK (result), more steps left | Running, next step |
+| 3 | Running | STEP_OK (result), last step | Done |
+| 4 | Running | STEP_FAILED (message) | Failed, at that step |
+| 5 | Failed | RETRY | Running, same step, earlier results kept |
+| 6 | any | RESET | Idle |
+
+Any other pair is rejected and leaves the state unchanged. RUN is rejected while Running, so two scenarios never interleave on the same merchant.
+
+| State | Message | Next step |
+|---|---|---|
+| Idle | Pick a scenario. Each one runs live on Testnet. | Run a scenario. |
+| Running | The current step, for example "Paying 4.00 XLM with `pay`". | Wait. |
+| Done | What happened, with every transaction hash and the invoice's final state. | Run another, or open it in the dashboard. |
+| Failed | Which step failed and why (Friendbot and RPC limits are expected). | Retry the step. |
+
+The Expired path cannot run live (the grace period is 72 hours). It is shown from the real transactions in `deployments/aging.json`, labelled as recorded transactions. Steps not yet run are shown as scheduled, never as done.
