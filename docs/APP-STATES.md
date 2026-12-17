@@ -31,6 +31,8 @@ The match is on the extension's API (`@stellar/freighter-api`), not its name.
 | Declined | You declined the signature. Nothing was sent. | Try again. |
 | Error | What failed, in plain words. | Try again. |
 
+On the pay page, NoWallet (always the case on a phone) shows Testnet 1-Click Pay first and a short Freighter note below it, with no disabled Freighter button.
+
 ## Judge Mode
 
 | # | From | Event | To |
