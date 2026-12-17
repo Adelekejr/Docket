@@ -2,7 +2,7 @@
 
 Every Stellar invoice gets its own address.
 
-Docket is invoicing on Stellar where each invoice has its own deposit address, all from one Soroban contract per merchant. The address is a CAP-84 muxed contract address (it starts with **W**): the merchant's contract ID plus the invoice number. Nobody has to type a memo, and every payment lands on the right invoice.
+Docket is invoicing on Stellar where each invoice has its own deposit address, all from one Soroban contract per merchant. The address is a CAP-84 muxed contract address (it starts with **W**): the merchant's contract ID plus the invoice number. Each payment carries its invoice number, so it can be matched without a memo.
 
 It is for freelancers, studios and small businesses that bill in crypto on Stellar and today share one address and ask clients to put an invoice number in the memo. Clients forget it, pay a little short or overpay, and the merchant matches payments by hand.
 
@@ -90,7 +90,7 @@ Other commands:
 - Client name and note are stored on-chain, so anyone can read them. The create-invoice form says so. Do not put private details in them.
 - One payer wallet per invoice, one token (native XLM) per contract.
 - Few wallets can send to W addresses yet. Freighter 5.52 or newer can, according to its release notes; we have not tested sending to a W address from Freighter itself.
-- **The keeper only sees the last ~7 days.** It reads events from Testnet RPC, which keeps about 7 days of history. A W-address payment that is not booked within that window can no longer be found by the keeper, so the merchant should open the dashboard at least once a week. `pay` payments are recorded by the contract and are not affected.
+- **The keeper only sees the last ~7 days.** It reads events from Testnet RPC, which keeps about 7 days of history. If the dashboard was closed for longer, the keeper starts at the oldest ledger RPC still keeps, carries on, and shows a warning that older payments could not be scanned. A W-address payment that was not booked within that window can no longer be found by the keeper, so the merchant should open the dashboard at least once a week. "Rescan history" on the Deposits tab rebuilds the Unmatched deposits list, but only as far back as the same window. `pay` payments are recorded by the contract and are not affected.
 - A payment sent on time to a W address can still land in Unmatched deposits if the keeper does not book it before someone calls `expire` (possible once `due_date + 72h` has passed). The merchant can then return it with `return_stray`. This follows from the trust model.
 - Receipts are not permanent. Invoices and bookings live in persistent storage kept alive by TTL extension (the keeper extends active records); an archived record can be restored with a restore transaction. The app shows an unreadable record as "Unavailable, restore needed", never as a state.
 

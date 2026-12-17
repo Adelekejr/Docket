@@ -14,14 +14,25 @@ import { useSession } from "@/lib/session";
 
 /** Unmatched deposits: money the contract holds that no invoice owns, and how to send it back. */
 export default function Deposits() {
-  const { merchant, keeper, load, run } = useSession();
+  const { merchant, keeper, load, run, rescanKeeper } = useSession();
   if (!merchant) {
     return <Notice title="No merchant yet">Start Judge Mode or connect Freighter on the Invoices page.</Notice>;
   }
   const unaccounted = load.status === "ready" ? load.unaccounted : null;
+  const canRescan = keeper.status === "Synced" || keeper.status === "Failed";
   return (
     <>
-      <div className={s.head}><div><span className="label">Unmatched deposits</span><h1 style={{ marginTop: 8 }}>Deposits</h1></div></div>
+      <div className={s.head}><div><span className="label">Unmatched deposits</span><h1 style={{ marginTop: 8 }}>Deposits</h1></div>
+        <button
+          type="button"
+          className={buttonClass("line")}
+          disabled={!canRescan}
+          title={canRescan ? "Scan again from the contract's deploy ledger, as far back as RPC keeps (about 7 days)." : "Wait until the keeper has finished its current scan or booking."}
+          onClick={rescanKeeper}
+        >
+          {keeper.status === "Scanning" ? "Scanning…" : "Rescan history"}
+        </button>
+      </div>
       <div className={d.mets} style={{ gridTemplateColumns: "1fr 2fr" }}>
         <div className={`${d.met} ${d.metInk}`}>
           <div className={d.metTop}><span className="label">Unallocated in the contract</span></div>

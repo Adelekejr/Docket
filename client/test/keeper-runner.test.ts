@@ -3,7 +3,7 @@ import type { BookEntry } from "../src/contract.ts";
 import { DocketError } from "../src/errors.ts";
 import type { ContractScan, TransferEvent } from "../src/events.ts";
 import type { KeeperStatus } from "../src/keeper/reducer.ts";
-import { HISTORY_TOO_OLD, KeeperRunner, UserDeclined, type KeeperPorts } from "../src/keeper/runner.ts";
+import { KeeperRunner, UserDeclined, type KeeperPorts } from "../src/keeper/runner.ts";
 
 function transfer(id: bigint | null, ledger: number, tx: number): TransferEvent {
   return {
@@ -29,6 +29,7 @@ function chain(transfers: TransferEvent[], options: { oldest?: number; bookFails
   const scanFails = [...(options.scanFails ?? [])];
   const ports: KeeperPorts = {
     cursorLedger: async () => 10,
+    deployLedger: () => 3,
     oldestLedger: async () => options.oldest ?? 1,
     scan: async (from): Promise<ContractScan> => {
       log.push(`scan ${from}`);
@@ -133,13 +134,35 @@ describe("keeper runner", () => {
     expect(r.state.status).toBe("Synced");
   });
 
-  it("stops with a clear reason when the cursor is older than the RPC window", async () => {
-    const { ports, log } = chain([], { oldest: 50 });
+  it("clamps a cursor older than the RPC window to the oldest ledger and records the gap", async () => {
+    const { ports, log } = chain([transfer(1n, 60, 1)], { oldest: 50 });
     const { r, seen } = runner(ports);
     await r.start();
-    expect(seen).toEqual(["Scanning", "Failed"]);
-    expect(r.state.error).toBe(HISTORY_TOO_OLD);
-    expect(log).toEqual([]);
+    expect(seen).toEqual(["Scanning", "PendingBooking"]);
+    expect(log[0]).toBe("scan 50");
+    expect(r.state.gap).toEqual({ from: 10, to: 49 });
+    expect(r.state.pending).toHaveLength(1);
+  });
+
+  it("rescans from the deploy ledger, clamped to the window, with fresh strays", async () => {
+    const { ports, log } = chain([transfer(null, 60, 1)], { oldest: 1 });
+    const { r } = runner(ports);
+    await r.start();
+    expect(r.state.strays).toHaveLength(1);
+    await r.rescan();
+    expect(log.filter((l) => l.startsWith("scan"))).toEqual(["scan 10", "scan 3"]);
+    expect(r.state.status).toBe("Synced");
+    expect(r.state.strays).toHaveLength(1);
+    expect(r.state.gap).toBeNull();
+  });
+
+  it("ignores a rescan while a booking is pending", async () => {
+    const { ports, log } = chain([transfer(1n, 60, 1)]);
+    const { r } = runner(ports);
+    await r.start();
+    await r.rescan();
+    expect(r.state.status).toBe("PendingBooking");
+    expect(log.filter((l) => l.startsWith("scan"))).toHaveLength(1);
   });
 
   it("only scans again on TICK from Synced, from the ledger after the last scan", async () => {

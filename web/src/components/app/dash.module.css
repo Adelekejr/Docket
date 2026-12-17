@@ -98,6 +98,13 @@
 .unb b {
   color: var(--teal-hover);
 }
+.unbWarn {
+  background: var(--surface);
+  border: 1.5px solid var(--line-2);
+}
+.unbWarn b {
+  color: var(--ink);
+}
 .unbBad {
   background: var(--danger-soft);
 }
@@ -166,7 +173,7 @@
 }
 .tr {
   display: grid;
-  grid-template-columns: 86px minmax(130px, 1fr) 96px 124px 140px 64px;
+  grid-template-columns: 86px minmax(130px, 1fr) 96px 142px 140px 64px;
   align-items: center;
   gap: 10px;
   min-height: 58px;
@@ -198,6 +205,10 @@ button.tr:hover {
 }
 .trOn::before {
   transform: none;
+}
+/* Room between the right-aligned Amount and the Received figure. */
+.recCol {
+  padding-left: 18px;
 }
 .th {
   min-height: 38px;
@@ -437,6 +448,9 @@ button.tr:hover {
   .tr > :nth-child(3),
   .tr > :nth-child(6) {
     display: none;
+  }
+  .recCol {
+    padding-left: 0;
   }
 }
 @media (max-width: 900px) {

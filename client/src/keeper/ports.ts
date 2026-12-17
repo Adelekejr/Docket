@@ -13,6 +13,7 @@ export function rpcPorts(contract: DocketContract, merchant: Signer, deployLedge
   const { config, contractId } = contract;
   const bumped = new Set<bigint>();
   return {
+    deployLedger: () => deployLedger,
     async cursorLedger() {
       return (await contract.lastBooking())?.ledger ?? deployLedger;
     },

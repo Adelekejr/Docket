@@ -56,6 +56,7 @@ interface Session {
   reload(): void;
   bookNow(): void;
   retryKeeper(): void;
+  rescanKeeper(): void;
   run(key: string, call: (contract: DocketContract, signer: Signer) => Promise<{ hash: string }>): Promise<string | null>;
 }
 
@@ -279,6 +280,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (merchant?.kind === "freighter") void detectWallet().then(walletDispatch);
     }),
     retryKeeper: () => void runner.current?.retry(),
+    rescanKeeper: () => void runner.current?.rescan(),
     run,
   };
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -8,6 +8,8 @@ import { INITIAL, keeperReducer, type KeeperEvent, type KeeperState, type Stray 
 export interface KeeperPorts {
   /** Ledger to resume from: the contract's last booking, or its deploy ledger. */
   cursorLedger(): Promise<number>;
+  /** Where "Rescan history" starts: the contract's deploy ledger. */
+  deployLedger(): number;
   oldestLedger(): Promise<number>;
   scan(fromLedger: number): Promise<ContractScan>;
   simulateBook(entries: BookEntry[]): Promise<void>;
@@ -19,8 +21,8 @@ export interface KeeperPorts {
 
 export class UserDeclined extends Error {}
 
-export const HISTORY_TOO_OLD =
-  "History older than about 7 days cannot be scanned. Unbooked payments sent before then are not shown; open the dashboard at least once a week.";
+export const HISTORY_GAP =
+  "Payments sent before about 7 days ago could not be scanned: Testnet RPC no longer keeps them. Open the dashboard at least once a week.";
 
 /** Backoff before the one automatic retry of a failed scan (docs/KEEPER.md). */
 const SCAN_RETRY_MS = 2_000;
@@ -70,6 +72,14 @@ export class KeeperRunner {
     await this.scan();
   }
 
+  /** Clears the strays and scans again from the deploy ledger (docs/KEEPER.md, row 11). */
+  async rescan(): Promise<void> {
+    if (this.state.status !== "Synced" && this.state.status !== "Failed") return;
+    this.nextFrom = this.ports.deployLedger();
+    this.dispatch({ type: "RESCAN" });
+    await this.scan();
+  }
+
   stop(): void {
     this.nextFrom = null;
     this.dispatch({ type: "STOP" });
@@ -107,19 +117,18 @@ export class KeeperRunner {
   }
 
   /** One read of the chain. "failed" is a network or RPC failure that may pass on a retry. */
-  private async scanOnce(): Promise<{ kind: "ok" } | { kind: "stopped" } | { kind: "failed"; error: string }> {
+  private async scanOnce(): Promise<{ kind: "ok" } | { kind: "failed"; error: string }> {
     try {
-      const from = this.nextFrom ?? (await this.ports.cursorLedger());
-      if (from < (await this.ports.oldestLedger())) {
-        this.dispatch({ type: "NETWORK_ERROR", error: HISTORY_TOO_OLD });
-        return { kind: "stopped" };
-      }
+      const wanted = this.nextFrom ?? (await this.ports.cursorLedger());
+      const oldest = await this.ports.oldestLedger();
+      const from = Math.max(wanted, oldest);
+      const gap = wanted < oldest ? { gap: { from: wanted, to: oldest - 1 } } : {};
       const scan = await this.ports.scan(from);
       const found = await classify(scan, (entries) => this.ports.simulateBook(entries));
       const strays = new Map(this.state.strays.map((s) => [strayKey(s), s]));
       for (const s of found.strays) strays.set(strayKey(s), s);
       this.nextFrom = found.classifiedTo + 1;
-      const common = { strays: [...strays.values()], scannedTo: found.classifiedTo };
+      const common = { strays: [...strays.values()], scannedTo: found.classifiedTo, ...gap };
       if (found.pending.length > 0) {
         this.nextFrom = found.pending[0].ledger;
         this.dispatch({ type: "SCAN_OK_PENDING", pending: found.pending, ...common });

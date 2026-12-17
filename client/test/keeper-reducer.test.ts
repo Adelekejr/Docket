@@ -31,6 +31,7 @@ const EVENTS: Record<KeeperEvent["type"], KeeperEvent> = {
   TICK: { type: "TICK" },
   NETWORK_ERROR: { type: "NETWORK_ERROR", error: "RPC unreachable" },
   RETRY: { type: "RETRY" },
+  RESCAN: { type: "RESCAN" },
   STOP: { type: "STOP" },
 };
 
@@ -43,7 +44,7 @@ const STATUSES: KeeperStatus[] = [
   "Failed",
 ];
 
-/** docs/KEEPER.md rows 1 to 10. */
+/** docs/KEEPER.md rows 1 to 11. */
 const ALLOWED: Record<string, KeeperStatus> = {
   "Idle START": "Scanning",
   "Scanning SCAN_OK_PENDING": "PendingBooking",
@@ -56,6 +57,8 @@ const ALLOWED: Record<string, KeeperStatus> = {
   "Scanning NETWORK_ERROR": "Failed",
   "Booking NETWORK_ERROR": "Failed",
   "Failed RETRY": "Scanning",
+  "Synced RESCAN": "Scanning",
+  "Failed RESCAN": "Scanning",
   ...Object.fromEntries(STATUSES.map((s) => [`${s} STOP`, "Idle"])),
 };
 
@@ -78,8 +81,8 @@ describe("keeper reducer", () => {
     }
   }
 
-  it("lists rows 1 to 10 (rows 6 and 8 cover two events or states, row 10 every state)", () => {
-    expect(Object.keys(ALLOWED).length).toBe(11 + STATUSES.length);
+  it("lists rows 1 to 11 (rows 6, 8 and 11 cover two events or states, row 10 every state)", () => {
+    expect(Object.keys(ALLOWED).length).toBe(13 + STATUSES.length);
   });
 
   it("rejects SCAN_OK_PENDING with nothing pending", () => {
@@ -103,5 +106,16 @@ describe("keeper reducer", () => {
     const failed = keeperReducer(at("Booking"), EVENTS.NETWORK_ERROR);
     expect(failed.error).toBe("RPC unreachable");
     expect(keeperReducer(failed, EVENTS.RETRY).error).toBeNull();
+  });
+
+  it("keeps a history gap across scans and clears it on RESCAN and STOP", () => {
+    const gap = { from: 10, to: 49 };
+    const synced = keeperReducer(at("Scanning"), { ...EVENTS.SCAN_OK_NONE, gap } as KeeperEvent);
+    expect(synced.gap).toEqual(gap);
+    const again = keeperReducer(keeperReducer(synced, EVENTS.TICK), EVENTS.SCAN_OK_PENDING);
+    expect(again.gap).toEqual(gap);
+    const rescanned = keeperReducer({ ...synced }, EVENTS.RESCAN);
+    expect(rescanned).toMatchObject({ status: "Scanning", strays: [], gap: null });
+    expect(keeperReducer(again, EVENTS.STOP).gap).toBeNull();
   });
 });

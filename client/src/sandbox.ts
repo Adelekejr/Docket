@@ -4,8 +4,9 @@ import { fund } from "./friendbot.ts";
 import { keypairSigner, submitOperation, type Signer, type Submitted } from "./tx.ts";
 
 /**
- * Judge Mode: a throwaway Testnet wallet for one browser session. The secret stays in this
- * object (memory only); it is never logged, stored or sent anywhere.
+ * Judge Mode: a throwaway Testnet wallet for one browser tab. The web app keeps its secret in
+ * sessionStorage for that tab (docket:judge:testnet for the merchant, docket:payer:testnet for the
+ * payer), so it is gone when the tab closes. It is never logged, put in localStorage or sent anywhere.
  */
 export async function throwawayWallet(config: NetworkConfig): Promise<Signer> {
   const keypair = Keypair.random();

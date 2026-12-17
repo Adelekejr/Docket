@@ -1,12 +1,27 @@
 "use client";
 
+import { HISTORY_GAP } from "@docket/client/keeper/runner";
 import { formatXlm } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { buttonClass } from "../ui/button";
 import d from "./dash.module.css";
 
-/** Payments seen on-chain but not booked yet, and the one-click batch booking. Also keeper failures. */
+/** Payments seen on-chain but not booked yet, and the one-click batch booking. Also keeper failures and skipped history. */
 export function UnbookedBar() {
+  const { keeper } = useSession();
+  return (
+    <>
+      {keeper.gap ? (
+        <div className={`${d.unb} ${d.unbWarn}`} role="status">
+          <span><b>Older payments could not be scanned.</b><br /><span className="muted" style={{ fontSize: 13.5 }}>{HISTORY_GAP}</span></span>
+        </div>
+      ) : null}
+      <BookingBar />
+    </>
+  );
+}
+
+function BookingBar() {
   const { keeper, merchant, bookNow, retryKeeper } = useSession();
   if (keeper.status === "Failed") {
     return (

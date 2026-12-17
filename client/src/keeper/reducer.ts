@@ -15,18 +15,25 @@ export interface Stray {
   reason: string;
 }
 
+/** Ledgers a scan skipped because RPC no longer keeps them. */
+interface HistoryGap {
+  from: number;
+  to: number;
+}
+
 export interface KeeperState {
   status: KeeperStatus;
   pending: BookEntry[];
   strays: Stray[];
   scannedTo: number | null;
   error: string | null;
+  gap: HistoryGap | null;
 }
 
 export type KeeperEvent =
   | { type: "START" }
-  | { type: "SCAN_OK_PENDING"; pending: BookEntry[]; strays: Stray[]; scannedTo: number }
-  | { type: "SCAN_OK_NONE"; strays: Stray[]; scannedTo: number }
+  | { type: "SCAN_OK_PENDING"; pending: BookEntry[]; strays: Stray[]; scannedTo: number; gap?: HistoryGap }
+  | { type: "SCAN_OK_NONE"; strays: Stray[]; scannedTo: number; gap?: HistoryGap }
   | { type: "BOOK_CLICKED" }
   | { type: "BOOK_OK" }
   | { type: "BOOK_REJECTED"; error: string }
@@ -34,6 +41,7 @@ export type KeeperEvent =
   | { type: "TICK" }
   | { type: "NETWORK_ERROR"; error: string }
   | { type: "RETRY" }
+  | { type: "RESCAN" }
   | { type: "STOP" };
 
 export const INITIAL: KeeperState = {
@@ -42,6 +50,7 @@ export const INITIAL: KeeperState = {
   strays: [],
   scannedTo: null,
   error: null,
+  gap: null,
 };
 
 /** The keeper state machine of docs/KEEPER.md. A pair not in the table returns `state` unchanged. */
@@ -60,11 +69,20 @@ export function keeperReducer(state: KeeperState, event: KeeperEvent): KeeperSta
             strays: event.strays,
             scannedTo: event.scannedTo,
             error: null,
+            gap: event.gap ?? state.gap,
           }
         : state;
     case "SCAN_OK_NONE":
       return state.status === "Scanning"
-        ? { ...state, status: "Synced", pending: [], strays: event.strays, scannedTo: event.scannedTo, error: null }
+        ? {
+            ...state,
+            status: "Synced",
+            pending: [],
+            strays: event.strays,
+            scannedTo: event.scannedTo,
+            error: null,
+            gap: event.gap ?? state.gap,
+          }
         : state;
     case "BOOK_CLICKED":
       return state.status === "PendingBooking" ? { ...state, status: "Booking", error: null } : state;
@@ -84,5 +102,9 @@ export function keeperReducer(state: KeeperState, event: KeeperEvent): KeeperSta
         : state;
     case "RETRY":
       return state.status === "Failed" ? { ...state, status: "Scanning", error: null } : state;
+    case "RESCAN":
+      return state.status === "Synced" || state.status === "Failed"
+        ? { ...state, status: "Scanning", strays: [], gap: null, error: null }
+        : state;
   }
 }
