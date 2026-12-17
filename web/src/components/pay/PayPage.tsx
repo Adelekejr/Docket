@@ -202,6 +202,14 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
   const testnetBlocked = lockedTo && testnetPayer !== lockedTo;
   const freighterBlocked = lockedTo && wallet.address && wallet.address !== lockedTo;
 
+  const testnetButton = (
+    <PayButton
+      label="Testnet 1-Click Pay"
+      variant="teal"
+      disabled={busy || amount === null || Boolean(testnetBlocked)}
+      onClick={() => amount && void payer.payWithTestnet(amount)}
+    />
+  );
   return (
     <>
       <div className={styles.top}>
@@ -239,21 +247,26 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
           This invoice's payer is {shortKey(lockedTo, 6, 6)}. Only that wallet can pay the rest.
         </p>
       ) : null}
-      <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
-        <PayButton
-          label={wallet.status === "Connected" || wallet.status === "Signing" || wallet.status === "Declined" ? "Pay with Freighter" : walletLabel(wallet.status)}
-          variant="ink"
-          disabled={busy || amount === null || Boolean(freighterBlocked) || wallet.status === "NoWallet" || wallet.status === "WrongNetwork" || wallet.status === "Detecting"}
-          onClick={() => (wallet.address ? amount && void payer.payWithFreighter(amount) : void payer.connect())}
-        />
-        <PayButton
-          label="Testnet 1-Click Pay"
-          variant="teal"
-          disabled={busy || amount === null || Boolean(testnetBlocked)}
-          onClick={() => amount && void payer.payWithTestnet(amount)}
-        />
-      </div>
-      <p className={styles.sub}>{walletHint(wallet.status, wallet.error, testnetPayer)}</p>
+      {wallet.status === "NoWallet" ? (
+        <>
+          <div style={{ display: "grid", gap: 10, marginTop: 16 }}>{testnetButton}</div>
+          <p className={styles.sub}>{walletHint("Connected", null, testnetPayer)}</p>
+          <p className={styles.sub}>{NO_FREIGHTER}</p>
+        </>
+      ) : (
+        <>
+          <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
+            <PayButton
+              label={wallet.status === "Connected" || wallet.status === "Signing" || wallet.status === "Declined" ? "Pay with Freighter" : walletLabel(wallet.status)}
+              variant="ink"
+              disabled={busy || amount === null || Boolean(freighterBlocked) || wallet.status === "WrongNetwork" || wallet.status === "Detecting"}
+              onClick={() => (wallet.address ? amount && void payer.payWithFreighter(amount) : void payer.connect())}
+            />
+            {testnetButton}
+          </div>
+          <p className={styles.sub}>{walletHint(wallet.status, wallet.error, testnetPayer)}</p>
+        </>
+      )}
       {flow.status === "Confirmed" ? null : <FlowStatus payer={payer} />}
       <div className={styles.or}>
         <span className="label">Or send to the invoice address</span>
@@ -281,15 +294,15 @@ function PayButton({ label, variant, disabled, onClick }: { label: string; varia
   );
 }
 
+const NO_FREIGHTER = "Freighter was not found in this browser. To pay from your own wallet, open this link on a computer with the Freighter extension.";
+
 function walletLabel(status: Payer["wallet"]["status"]): string {
   if (status === "Detecting") return "Looking for Freighter…";
-  if (status === "NoWallet") return "Freighter not found";
   if (status === "WrongNetwork") return "Switch Freighter to Testnet";
   return "Connect Freighter";
 }
 
 function walletHint(status: Payer["wallet"]["status"], error: string | null, testnetPayer: string | null): string {
-  if (status === "NoWallet") return "Install the Freighter extension to pay from your own wallet, or use the Testnet payer.";
   if (status === "WrongNetwork") return "Freighter is on another network. Switch it to Testnet, then reload.";
   if (status === "Error" && error) return error;
   if (testnetPayer) return `The Testnet payer for this tab is ${shortKey(testnetPayer)}. It disappears when you close this tab.`;

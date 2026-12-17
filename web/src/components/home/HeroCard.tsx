@@ -12,6 +12,9 @@ import s from "./home.module.css";
 const STEPS = [0, 300, 800, 3000, 3700, 5000, 8600] as const;
 const LOOP = 9600;
 const SETTLED = 5;
+/** The 69-character address wraps only between three equal groups, so no line ends with a lone character. */
+const GROUP = 23;
+const ADDRESS_GROUPS = HOME.heroCard.address.match(new RegExp(`.{1,${GROUP}}`, "g")) ?? [];
 
 export function HeroCard() {
   const { ref, live, reduced } = useLive<HTMLDivElement>();
@@ -48,8 +51,12 @@ export function HeroCard() {
         <div className={s.tile} style={{ marginTop: 18 }}>
           <p className="label" style={{ marginBottom: 6 }}>Invoice address</p>
           <p className={`${s.typed} ${typing ? s.typedOn : ""}`}>
-            {c.address.split("").map((ch, i) => (
-              <span key={i} style={{ transitionDelay: typing && !reduced ? `${i * 26}ms` : "0ms" }}>{ch}</span>
+            {ADDRESS_GROUPS.map((group, g) => (
+              <span key={g} className={s.typedGroup}>
+                {group.split("").map((ch, i) => (
+                  <span key={i} style={{ transitionDelay: typing && !reduced ? `${(g * GROUP + i) * 26}ms` : "0ms" }}>{ch}</span>
+                ))}
+              </span>
             ))}
             {typing && shown < 3 && !reduced ? <i className={s.caret} /> : null}
           </p>

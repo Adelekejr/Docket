@@ -40,7 +40,7 @@ export function InvoiceTable({ rows, selected, onSelect }: { rows: Row[] | null;
       <div className={d.table} role="table" aria-label="Invoice list">
         <div className={`${d.tr} ${d.th}`} role="row">
           {["Invoice", "Client", "Amount", "Received", "Status", "Due"].map((h, i) => (
-            <span key={h} role="columnheader" className={`label ${i === 2 || i === 5 ? d.r : ""}`}>{h}</span>
+            <span key={h} role="columnheader" className={`label ${i === 2 || i === 5 ? d.r : ""} ${i === 3 ? d.recCol : ""}`}>{h}</span>
           ))}
         </div>
         {rows === null
@@ -55,7 +55,7 @@ export function InvoiceTable({ rows, selected, onSelect }: { rows: Row[] | null;
                   <span className="mono" role="cell">{invoiceLabel(r.id)}</span>
                   <span className={d.client} role="cell" title={r.invoice.client}>{r.invoice.client}</span>
                   <span className={`mono ${d.r}`} role="cell">{formatXlm(r.invoice.due)}</span>
-                  <span className={d.rec} role="cell">
+                  <span className={`${d.rec} ${d.recCol}`} role="cell">
                     <span className="mono">{formatXlm(r.invoice.paid)} XLM</span>
                     <span className={d.mini} aria-hidden="true">
                       <i

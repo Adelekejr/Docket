@@ -1,6 +1,5 @@
 /**
- * Every line of homepage marketing copy. PLACEHOLDER until Hammed approves the wording.
- * The Phase 3 report lists each line for sign-off.
+ * Every line of homepage marketing copy, in one place.
  */
 export const HOME = {
   nav: {
@@ -16,7 +15,7 @@ export const HOME = {
     kicker: "Built on Stellar Testnet",
     titleLead: "Every Stellar invoice gets ",
     titleAccent: "its own address.",
-    lede: "One contract per merchant. Each invoice gets a deposit address of its own, so every payment lands on the right line without a memo to type.",
+    lede: "One contract per merchant. Each invoice gets a deposit address of its own: each payment carries its invoice number, so it can be matched without a memo.",
     primary: "Create an invoice",
     secondary: "Watch a Testnet payment",
     fine: "Your client needs a wallet, not an account. Testnet only, no real money.",
@@ -36,7 +35,7 @@ export const HOME = {
     title: "One contract. A line for every invoice.",
     lede: "The contract keeps one balance. The invoice number travels with each payment, so the merchant sees which line it belongs to.",
     cardTitle: "Payments find their invoice",
-    cardBody: "Each invoice address carries the invoice number. When money arrives, it lands on the right line.",
+    cardBody: "Each payment to an invoice address carries its invoice number, so it can be matched without a memo.",
     contract: "Docket contract",
     contractId: "CDQX…7LQA",
   },
@@ -60,8 +59,7 @@ export const HOME = {
     chain: "Raw chain event",
     booking: "Docket booking",
     verdict: "Matches the chain",
-    copy: "Copy hash",
-    hash: "9f2ce41a7b0c55d1e3a8f6b29d04c7e1a5b3f8d2c6e9a1047b5d3e8f2a6c9e41a",
+    exampleTx: "9f2c…e41a",
   },
   paying: {
     title: "Your client needs a wallet, not an account",

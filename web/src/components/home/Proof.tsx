@@ -2,12 +2,10 @@
 
 import { HOME } from "@/content/home";
 import { useInView } from "@/lib/hooks";
-import { shortKey } from "@/lib/format";
-import { CopyButton } from "../ui/Copy";
 import s from "./home.module.css";
 
 const ROWS = [
-  ["Tx", shortKey(HOME.proof.hash, 4, 4)],
+  ["Tx", HOME.proof.exampleTx],
   ["Ledger", "1,284,907"],
   ["From", "GD7Q…M3KA"],
   ["Amount", "150.00 XLM"],
@@ -41,10 +39,7 @@ export function Proof() {
       </div>
       <div className={s.match}>
         <b><i className={s.tick} style={{ ["--i" as string]: ROWS.length }} aria-hidden="true" />{p.verdict}</b>
-        <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className={s.example}>{HOME.heroCard.example}</span>
-          <CopyButton text={p.hash} label={p.copy} />
-        </span>
+        <span className={s.example}>{HOME.heroCard.example}</span>
       </div>
     </div>
   );
