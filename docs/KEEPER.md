@@ -24,7 +24,8 @@ A booking is identified by `(tx_hash, event_index)`.
 ## History source
 
 - RPC keeps events for about 7 days (`ledgerRetentionWindow` 120960). The keeper reads `oldestLedger` from `getEvents`. If the cursor is inside the window it replays from the cursor.
-- **RPC only (Hammed's decision, 15 Dec 2026).** There is no Horizon fallback. If the cursor is older than RPC's oldest ledger, the scan fails with "history older than about 7 days cannot be scanned" (NETWORK_ERROR, so Failed with that reason). The merchant has to open the dashboard at least once every 7 days or deposits older than that can no longer be found by the keeper. "Rescan all history" can only reach back as far as the RPC window. This is listed under Known limits.
+- **RPC only (Hammed's decision, 15 Dec 2026).** There is no Horizon fallback.
+- **Clamp to the window (Hammed, 17 Dec 2026).** If the scan start (the cursor, or the deploy ledger for a rescan) is older than RPC's oldest ledger, the keeper starts at the oldest ledger instead and carries on. It records the skipped range as `gap` and shows a warning: "Payments sent before about 7 days ago could not be scanned." An unbooked payment in the skipped range cannot be found by the keeper, so the merchant should open the dashboard at least once a week. The warning stays until a rescan or STOP. This is listed under Known limits.
 - Why: Testnet Horizon 30.0.1 cannot do the plan's fallback (checked 15 Dec 2026):
   - `/accounts/{id}/operations` and `/payments` reject contract addresses (`account_id` must start with G);
   - `/contracts/...` is 404, and `/operations?contract=` ignores the filter;
@@ -43,7 +44,11 @@ For each transfer event of the contract's token to the contract (ordered by ledg
    - any other contract error: a stray, with the contract's error name as the reason (for example `UnknownInvoice`, `LatePayment`, `WrongState`, `WrongPayer`).
 4. At most `MAX_BOOK_BATCH` (20) entries are classified per scan. After a booking the keeper scans again, so a larger pile goes through in several batches, one signature each.
 
-Other tokens never reach the keeper: the filter is the network token's contract only. A stray in another token shows only through a "Rescan all history" in Phase 3.
+Other tokens never reach the keeper: the filter is the network token's contract only. A stray in another token is not listed; `unaccounted` covers only the contract's own token.
+
+## Rescan history
+
+The Deposits tab has a "Rescan history" action (from Synced or Failed). It clears the strays list and the gap, then scans again from the contract's deploy ledger, clamped to the RPC window as above. It rebuilds the Unmatched deposits list. Already booked events are dropped as `DuplicateEvent`, so a rescan never double-books.
 
 ## TTL
 
@@ -66,13 +71,14 @@ A pure reducer `(state, event) -> state` with the side effects in a separate run
 | 5 | Booking | BOOK_OK | Scanning |
 | 6 | Booking | BOOK_REJECTED or USER_DECLINED | PendingBooking |
 | 7 | Synced | TICK | Scanning |
-| 8 | Scanning, Booking | NETWORK_ERROR (also: history older than the RPC window) | Failed |
+| 8 | Scanning, Booking | NETWORK_ERROR | Failed |
 | 9 | Failed | RETRY | Scanning |
 | 10 | any | STOP | Idle |
+| 11 | Synced, Failed | RESCAN | Scanning (strays and gap cleared) |
 
-**One automatic retry (Hammed, 15 Dec 2026).** A scan that fails on a network or RPC error (for example a rate limit) is tried once more by the runner after a short backoff (2 s) while the state stays Scanning. Only if that second try fails too does the runner send NETWORK_ERROR, so Failed and "The keeper stopped" appear. "History older than the RPC window" is not retried: it cannot succeed. A failed `book` submit is not retried automatically, because it could ask Freighter for a second signature; the person uses Retry. The table is unchanged.
+**One automatic retry (Hammed, 15 Dec 2026).** A scan that fails on a network or RPC error (for example a rate limit) is tried once more by the runner after a short backoff (2 s) while the state stays Scanning. Only if that second try fails too does the runner send NETWORK_ERROR, so Failed and "The keeper stopped" appear. A failed `book` submit is not retried automatically, because it could ask Freighter for a second signature; the person uses Retry. The table is unchanged.
 
-The brief's table had 13 rows. With RPC only (15 Dec 2026), the ScanningHorizon state and its rows (brief rows 2, 5 and 6: GAP_TOO_LARGE, and the two ScanningHorizon scan results) are gone; a gap larger than the window is a NETWORK_ERROR.
+The brief's table had 13 rows. With RPC only (15 Dec 2026), the ScanningHorizon state and its rows (brief rows 2, 5 and 6: GAP_TOO_LARGE, and the two ScanningHorizon scan results) are gone; a start older than the window is clamped to it (see History source). Row 11, RESCAN, was added on 17 Dec 2026 for the "Rescan history" action.
 
 Any other `(state, event)` pair is rejected and leaves the state unchanged.
 
@@ -82,5 +88,6 @@ State data carried along:
 - `strays`: the unmatched deposits found by the last scan.
 - `scannedTo`: the last ledger the scan covered.
 - `error`: the reason for Failed or for the last rejected booking.
+- `gap`: `{ from, to }`, the ledgers a scan had to skip because they are older than the RPC window, or null. SCAN_OK_PENDING and SCAN_OK_NONE may carry one; it is kept until RESCAN or STOP.
 
 SCAN_OK_PENDING with `n = 0` is not a valid event: the runner sends SCAN_OK_NONE instead, and the reducer rejects SCAN_OK_PENDING with an empty list.
