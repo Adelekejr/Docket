@@ -121,7 +121,7 @@ export function NewInvoice() {
             <AddressBox value={address!} label="Copy invoice address" />
             <span className="label">Pay link</span>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <Link href={`/pay/${merchant.contractId}/${created}`} className={buttonClass("ink")} style={{ flex: 1 }} target="_blank">Open pay page</Link>
+              <Link href={`/pay/${merchant.contractId}/${created}`} className={buttonClass("ink")} style={{ flex: 1 }} target="_blank" rel="noopener">Open pay page</Link>
               <CopyButton text={link} label="Copy pay link" />
             </div>
             <ActionResult only={["create"]} />
