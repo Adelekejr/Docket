@@ -2,58 +2,35 @@
 
 Every Stellar invoice gets its own address.
 
-Docket is invoicing on Stellar where each invoice has its own deposit address, all from one Soroban contract per merchant. The address is a CAP-84 muxed contract address (it starts with **W**): the merchant's contract ID plus the invoice number. Each payment carries its invoice number, so it can be matched without a memo.
+Live demo: https://docket-alpha-one.vercel.app/
 
-It is for freelancers, studios and small businesses that bill in crypto on Stellar and today share one address and ask clients to put an invoice number in the memo. Clients forget it, pay a little short or overpay, and the merchant matches payments by hand.
+**Stellar Testnet only. Testnet XLM has no real value.** Testnet-ready with a Mainnet config path.
 
-**Stellar Testnet only.** Testnet-ready with a Mainnet config path. Testnet XLM has no real value.
+## The problem
+
+On Stellar, people who bill in crypto usually give every client the same wallet address and ask them to type an invoice number in the memo. Clients forget the memo, pay a little short, or pay too much. The merchant then digs through transactions by hand to work out who paid what.
+
+## What Docket does
+
+Docket gives every invoice its own deposit address. One Soroban contract per merchant creates the invoices, and each invoice's address is a CAP-84 muxed contract address (it starts with W): the contract's address plus the invoice number. A payment to it carries its invoice number, so it matches itself, with no memo. A client can pay on Docket's pay page, where the contract itself records the payment (Recorded by contract), or send to the W address from a wallet that supports it, which the merchant's dashboard books (Booked by merchant). The contract moves each invoice through seven states, sends an overpayment's surplus back to the payer, expires unpaid invoices, and keeps stray deposits apart so they can never touch invoice money.
+
+## Who it is for
+
+Freelancers, studios and small businesses that bill in crypto on Stellar.
 
 ## Try it
 
-- **Judge Mode** (nothing to install): open `/app` or `/judge` and press *Start Judge Mode*. Docket makes a temporary Testnet wallet in your tab, funds it from Friendbot and deploys your own Docket contract. The wallet disappears when you close the tab.
-- **Judge Walkthrough** (`/judge`): one click per scenario, live on Testnet: exact payment, accidental short payment, overpay then surplus refund, payment to the W address (booked by the keeper), stray deposit. Every step shows its transaction hash. The Expired path takes 72 hours, so it is shown from real transactions recorded earlier.
-- **Freighter**: connect Freighter on Testnet in `/app`, deploy your own contract (one signature), create invoices, and pay them from the pay page.
-- **Proof** (`/proof`): every real Testnet transaction this project made, and a live Payment Proof Inspector on a real W-address payment.
+![Docket homepage](docs/screens/phase-5/home-1440.png)
+![Merchant dashboard with invoices, metrics and the invoice inspector](docs/screens/phase-5/dashboard-1440.png)
+![Pay page on a phone, with the amount, pay buttons and the invoice's W address](docs/screens/phase-5/pay-open-390.png)
+![Judge Walkthrough with its scenarios](docs/screens/phase-5/judge-1440.png)
+![Proof page listing real Testnet transactions](docs/screens/phase-5/proof-1440.png)
 
-## How to run
-
-Needs Node.js 22.18 or newer. One command installs, builds and starts the app:
-
-```
-npm run demo
-```
-
-Then open http://localhost:3000. The app talks to Stellar Testnet (RPC, Horizon, Friendbot) straight from the browser. There is no server of ours and no database.
-
-Environment variables (all optional, all public; see `.env.example`). No secrets are needed to run the app.
-
-| Name | What it does | Default |
-|---|---|---|
-| `NEXT_PUBLIC_DOCKET_CONTRACT_ID` | Contract instance the app and scripts use | from `deployments/testnet.json` |
-| `NEXT_PUBLIC_DOCKET_RPC_URL` | Soroban RPC endpoint | `https://soroban-testnet.stellar.org` |
-| `NEXT_PUBLIC_PRIVY_APP_ID` | Privy App ID for the optional email or passkey wallet. A public ID, not a secret. Unset hides that option | unset (`.env.example` has the project's ID) |
-| `DOCKET_MERCHANT_SECRET` | Only for `npm run keeper-book` and `npm run seed-aging`: the demo merchant's Testnet secret. Keep it in your shell, never in a file in this repo | none |
-| `DOCKET_BASE_URL` | Only for `npm run smoke` and the screenshot script | `http://localhost:3000` |
-
-Other commands:
-
-| Command | What it does |
-|---|---|
-| `npm test` | Client and web unit tests (vitest) |
-| `npm run typecheck` | TypeScript, both workspaces |
-| `npm run e2e` | A whole run on Testnet against a fresh instance: create, `pay`, withdraw; a W-address transfer booked by the keeper; overpay and surplus refund; a short payment; two strays returned. Prints every hash |
-| `npm run smoke` | Playwright, with the app running: Judge Mode create and pay, and every live walkthrough scenario |
-| `npm run check-proof` | Checks every hash in `deployments/proof.json` and `deployments/aging.json` against Horizon: it exists, it succeeded, and it touched the contract it is listed under |
-| `cd contract && cargo test` | The contract's tests (Rust, soroban-sdk 30.0.0) |
-| `cd contract && stellar contract build` | Builds the wasm (stellar-cli 30.0.1) |
-
-## On Testnet
-
-- Demo contract: `CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF`
-- Docket wasm hash: `e8faa05cb5d257f3ea939d7701f72aeb75f3f9570b0c1693696ebfb8f381f371`
-- A real W-address payment, booked by the merchant: contract `CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q`, invoice 1, transfer `d058bb5dd7b8dc91efc82018fd222f4cc13ed4df71444ea1a8e223eda594a2ed`, booking `368f29f1cb62c43fdb3a13598fc8457ae40b732a9df1f2f37ac8b2e6c3509826`.
-- Every other transaction is listed in `deployments/proof.json` and on `/proof`, with explorer links.
-- Backup list of every contract ID and hash above, checked against the chain, with screenshots: `docs/TESTNET-BACKUP.md`.
+- **Judge Mode** (nothing to install): open [/app](https://docket-alpha-one.vercel.app/app) or [/judge](https://docket-alpha-one.vercel.app/judge) and press *Start Judge Mode*. Docket makes a temporary Testnet wallet in your tab, funds it from Friendbot and deploys your own Docket contract. The wallet disappears when you close the tab.
+- **Judge Walkthrough** ([/judge](https://docket-alpha-one.vercel.app/judge)): one click per scenario, live on Testnet: exact payment, accidental short payment, overpay then surplus refund, payment to the W address (booked by the keeper), stray deposit. Every step shows its transaction hash. The Expired path takes 72 hours, so it is shown from real transactions recorded earlier.
+- **Freighter**: connect Freighter on Testnet in [/app](https://docket-alpha-one.vercel.app/app), deploy your own contract (one signature), create invoices, and pay them from the pay page.
+- **Proof** ([/proof](https://docket-alpha-one.vercel.app/proof)): every real Testnet transaction this project made, and a live Payment Proof Inspector on a real W-address payment.
+- **Email wallet** (optional): on [/app](https://docket-alpha-one.vercel.app/app) or a pay page, press *Sign in with email or passkey* and sign in with your email (passkey sign-in has not been verified). You get a Testnet wallet held through Privy. Fund it on Testnet, then deploy a contract or pay an invoice with it. The wallet panel (open it from your address) shows the balance and can Withdraw Testnet XLM to a `G…` address.
 
 ## How it works
 
@@ -80,7 +57,7 @@ Other commands:
 ## Known limits
 
 - `book` trusts the merchant. The Proof Inspector is the check, not the contract.
-- The contract has not been audited, and soroban-sdk 30.0.0 is itself flagged "not yet audited". Before real money it needs an independent audit.
+- The contract has not been audited, and soroban-sdk 30.0.0 itself has not been audited, as its maintainers flag. Before real money it needs an independent audit.
 - Testnet only. No Mainnet deployment, no network switch.
 - `cargo audit` (run 15 Dec 2026 against the 1,650-advisory database, 227 crates in `contract/Cargo.lock`) reports 2 vulnerabilities and 2 warnings, all in crates pulled in by soroban-sdk 30.0.0's `testutils` feature, which only the tests use. `cargo tree --target wasm32v1-none -e normal` shows none of them in the deployed wasm:
   - crypto-bigint 0.5.5, RUSTSEC-2026-0387 (timing variability in constant-time operations; fixed in 0.7.6 or newer)
@@ -103,13 +80,53 @@ Other commands:
 - The Expired path in the walkthrough is shown from recorded transactions, not run live (72 hours). It was seeded on 15 Dec 2026 and finished on 18 Dec 2026 on the demo contract: both invoices expired, booking the on-time deposit was rejected, the deposit went back with `return_stray` and the short payment with `refund_paid`. Every hash is on `/judge` and `/proof` and in `deployments/aging.json`.
 - Freighter signing was tested in an automated browser with the extension built from its public source (5.54.0), not the store build.
 - Stellar Registry publish: not done.
-- Email or passkey sign-in: the signer, the Withdraw checks and the state machine are unit-tested, and a Stellar transaction signed through Privy was submitted on Testnet before this feature was built. A full email or passkey sign-in in this app, the wallet panel signed in, and a live Withdraw have not been run end to end.
+- Email sign-in was tested by hand on the deployed site on 18 Dec 2026: signing in, funding the wallet on Testnet, paying an invoice, Withdraw, and reopening the contract. Passkey sign-in has not been verified.
 
 ## Future
 
 USDC and other tokens (one token per contract instance), and cross-chain payments, are out of scope for the hackathon.
 
-## A real payment to an invoice's W address, by hand
+## On Testnet
+
+- Demo contract: `CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF`
+- Docket wasm hash: `e8faa05cb5d257f3ea939d7701f72aeb75f3f9570b0c1693696ebfb8f381f371`
+- A real W-address payment, booked by the merchant: contract `CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q`, invoice 1, transfer `d058bb5dd7b8dc91efc82018fd222f4cc13ed4df71444ea1a8e223eda594a2ed`, booking `368f29f1cb62c43fdb3a13598fc8457ae40b732a9df1f2f37ac8b2e6c3509826`.
+- Every other transaction is listed in `deployments/proof.json` and on `/proof`, with explorer links.
+- Backup list of every contract ID and hash above, checked against the chain, with screenshots: `docs/TESTNET-BACKUP.md`.
+
+## Run it locally
+
+Needs Node.js 22.18 or newer. One command installs, builds and starts the app:
+
+```
+npm run demo
+```
+
+Then open http://localhost:3000. The app talks to Stellar Testnet (RPC, Horizon, Friendbot) straight from the browser. There is no server of ours and no database.
+
+Environment variables (all optional, all public; see `.env.example`). No secrets are needed to run the app.
+
+| Name | What it does | Default |
+|---|---|---|
+| `NEXT_PUBLIC_DOCKET_CONTRACT_ID` | Contract instance the app and scripts use | from `deployments/testnet.json` |
+| `NEXT_PUBLIC_DOCKET_RPC_URL` | Soroban RPC endpoint | `https://soroban-testnet.stellar.org` |
+| `NEXT_PUBLIC_PRIVY_APP_ID` | Privy App ID for the optional email or passkey wallet. A public ID, not a secret. Unset hides that option | unset (`.env.example` has the project's ID) |
+| `DOCKET_MERCHANT_SECRET` | Only for `npm run keeper-book` and `npm run seed-aging`: the demo merchant's Testnet secret. Keep it in your shell, never in a file in this repo | none |
+| `DOCKET_BASE_URL` | Only for `npm run smoke` | `http://localhost:3000` |
+
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `npm test` | Client and web unit tests (vitest) |
+| `npm run typecheck` | TypeScript, both workspaces |
+| `npm run e2e` | A whole run on Testnet against a fresh instance: create, `pay`, withdraw; a W-address transfer booked by the keeper; overpay and surplus refund; a short payment; two strays returned. Prints every hash |
+| `npm run smoke` | Playwright, with the app running: Judge Mode create and pay, and every live walkthrough scenario |
+| `npm run check-proof` | Checks every hash in `deployments/proof.json` and `deployments/aging.json` against Horizon: it exists, it succeeded, and it touched the contract it is listed under |
+| `cd contract && cargo test` | The contract's tests (Rust, soroban-sdk 30.0.0) |
+| `cd contract && stellar contract build` | Builds the wasm (stellar-cli 30.0.1) |
+
+### A real payment to an invoice's W address, by hand
 
 1. `npm install`
 2. Send a payment from a fresh Friendbot-funded payer:
@@ -131,7 +148,7 @@ stellar contract invoke --id native --source-account demo-payer --network testne
 
 A classic `stellar tx new payment` to a W address is rejected by design; only the token `transfer` works.
 
-## Repo
+## Repo layout
 
 ```
 contract/      Soroban contract (Rust): state machine, book, pay, tests
