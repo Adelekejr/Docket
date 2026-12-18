@@ -15,7 +15,7 @@ import { metrics } from "@/lib/invoices";
 import { useSession } from "@/lib/session";
 
 export default function Dashboard() {
-  const { merchant, load, keeper, reload } = useSession();
+  const { merchant, load, keeper, reload, lookup, chooseOtherContract } = useSession();
   const [selected, setSelected] = useState<bigint | null>(null);
   const [open, setOpen] = useState(false);
   const rows = load.status === "ready" ? load.rows : null;
@@ -40,6 +40,19 @@ export default function Dashboard() {
         <div><span className="label">{merchant.kind === "judge" ? "Judge Mode · temporary Testnet wallet" : "Your contract"}</span><h1 style={{ marginTop: 8 }}>Invoices</h1></div>
         <Link href="/app/new" className={buttonClass("teal")}>+ New invoice</Link>
       </div>
+      {lookup.status === "Found" && lookup.contractId === merchant.contractId && lookup.address === merchant.publicKey ? (
+        <Notice
+          title="Reopened your contract from Testnet history"
+          action={
+            <button type="button" className={buttonClass("line", "small")} onClick={chooseOtherContract}>
+              Use a different contract
+            </button>
+          }
+        >
+          This browser had no note of it, so Docket found the newest Docket contract your wallet deployed for itself:{" "}
+          <span className="mono" style={{ wordBreak: "break-all", color: "var(--ink)" }}>{merchant.contractId}</span>
+        </Notice>
+      ) : null}
       <div className={d.grid}>
         <div className={d.col}>
           <Metrics m={rows ? metrics(readable, keeper.strays) : null} />

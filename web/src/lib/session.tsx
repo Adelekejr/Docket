@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { TESTNET } from "@docket/client/config";
 import { DocketContract, type Booking, type Invoice } from "@docket/client/contract";
 import { JUDGE_INITIAL, judgeReducer, type JudgeState } from "@docket/client/flows/judge";
+import { LOOKUP_INITIAL, lookupReducer, type LookupState } from "@docket/client/flows/lookup";
 import { WALLET_INITIAL, walletReducer, type WalletState } from "@docket/client/flows/wallet";
 import { fund } from "@docket/client/friendbot";
 import { rpcPorts } from "@docket/client/keeper/ports";
@@ -14,6 +15,7 @@ import { deployInstance } from "@docket/client/sandbox";
 import { keypairSigner, rpcServer, type Signer } from "@docket/client/tx";
 import { plainError } from "./errors";
 import { connectWallet, detectWallet, freighterSigner } from "./freighter";
+import { forgetContract, lookUpContract, readSaved, saveContract } from "./merchantStore";
 import { usePrivyWallet } from "./privyContext";
 
 /** The merchant this dashboard acts for: a Judge Mode throwaway key, a Freighter account or an email or passkey wallet. */
@@ -48,11 +50,13 @@ interface Session {
   load: Load;
   action: ActionState | null;
   needsContract: boolean;
+  lookup: LookupState;
   startJudge(): void;
   retryJudge(): void;
   connectFreighter(): void;
   deployContract(): Promise<void>;
   useExistingContract(contractId: string): Promise<void>;
+  chooseOtherContract(): void;
   signOut(): void;
   reload(): void;
   bookNow(): void;
@@ -64,7 +68,6 @@ interface Session {
 const SessionContext = createContext<Session | null>(null);
 
 const JUDGE_KEY = "docket:judge:testnet";
-const merchantKey = (address: string) => `docket:merchant:testnet:${address}`;
 
 /** The merchant's own account: a signed-in email or passkey wallet first, else a connected Freighter. */
 interface Account {
@@ -119,6 +122,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [action, setAction] = useState<ActionState | null>(null);
   const [needsContract, setNeedsContract] = useState(false);
+  const [lookup, lookupDispatch] = useReducer(lookupReducer, LOOKUP_INITIAL);
   const runner = useRef<KeeperRunner | null>(null);
   const judgeKey = useRef<Keypair | null>(null);
 
@@ -157,12 +161,46 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (!account || merchant?.publicKey === account.address) return;
-    const saved = readJson<{ contractId: string; deployLedger: number }>(localStorage, merchantKey(account.address));
+    const saved = readSaved(localStorage, account.address);
     if (saved) {
       setMerchant({ kind: account.kind, publicKey: account.address, ...saved, signer: account.signer });
       setNeedsContract(false);
-    } else setNeedsContract(true);
-  }, [account, privyAddress, merchant]);
+      return;
+    }
+    setNeedsContract(true);
+    // Nothing saved in this browser: look the contract up from Testnet history, once per address.
+    if (lookup.address !== account.address) {
+      lookupDispatch({ type: "RESET" });
+      lookupDispatch({ type: "LOOKUP", address: account.address });
+    }
+  }, [account, privyAddress, merchant, lookup.address]);
+
+  const currentAccount = useRef<Account | null>(null);
+  useEffect(() => {
+    currentAccount.current = account;
+  }, [account]);
+
+  // Read-only and bounded (client/src/ownContract.ts). It never deploys or pays; any failure leaves deploy or paste.
+  useEffect(() => {
+    if (lookup.status !== "Looking" || !lookup.address) return;
+    const address = lookup.address;
+    let live = true;
+    lookUpContract(localStorage, address).then(
+      (found) => {
+        if (!live) return;
+        const owner = currentAccount.current;
+        if (found && owner?.address === address) {
+          setNeedsContract(false);
+          setMerchant((now) => now ?? { kind: owner.kind, publicKey: address, ...found, signer: owner.signer });
+          lookupDispatch({ type: "FOUND", contractId: found.contractId });
+        } else lookupDispatch({ type: found ? "RESET" : "NONE" });
+      },
+      () => live && lookupDispatch({ type: "FAILED" }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [lookup.status, lookup.address]);
 
   const refresh = useCallback(async () => {
     if (!contract) return;
@@ -213,7 +251,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const attach = useCallback((owner: Account, contractId: string, deployLedger: number) => {
-    localStorage.setItem(merchantKey(owner.address), JSON.stringify({ contractId, deployLedger }));
+    saveContract(localStorage, owner.address, { contractId, deployLedger });
     setNeedsContract(false);
     setMerchant({ kind: owner.kind, publicKey: owner.address, contractId, deployLedger, signer: owner.signer });
   }, []);
@@ -277,6 +315,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     load,
     action,
     needsContract,
+    lookup,
     startJudge: () => void startJudge(),
     retryJudge: () => {
       judgeDispatch({ type: "RESET" });
@@ -285,6 +324,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     connectFreighter: () => void connectWallet().then(walletDispatch),
     deployContract,
     useExistingContract,
+    chooseOtherContract: () => {
+      if (!merchant || merchant.kind === "judge") return;
+      forgetContract(localStorage, merchant.publicKey);
+      lookupDispatch({ type: "CHOOSE_OTHER" });
+      setMerchant(null);
+      setKeeper(KEEPER_INITIAL);
+      setLoad({ status: "loading" });
+      setNeedsContract(true);
+    },
     signOut: () => {
       if (merchant?.kind === "privy") privy?.signOut();
       sessionStorage.removeItem(JUDGE_KEY);

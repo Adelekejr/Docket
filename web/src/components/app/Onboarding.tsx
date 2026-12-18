@@ -24,7 +24,7 @@ const WALLET_TEXT: Record<string, [string, string]> = {
 
 /** Shown until there is a merchant: Judge Mode (temporary key), or your own account through Freighter or an email or passkey wallet. */
 export function Onboarding() {
-  const { wallet, needsContract, action, connectFreighter, deployContract, useExistingContract } = useSession();
+  const { wallet, needsContract, lookup, action, connectFreighter, deployContract, useExistingContract } = useSession();
   const privyAddress = usePrivyWallet()?.state.address ?? null;
   const [existing, setExisting] = useState("");
   const [walletLine, walletNext] = WALLET_TEXT[wallet.status]!;
@@ -51,8 +51,11 @@ export function Onboarding() {
             {walletNext ? <p>{walletNext}</p> : null}
           </div>
         )}
-        {signedIn && needsContract ? (
+        {signedIn && needsContract && lookup.status === "Looking" ? (
+          <p className="muted" role="status">Looking for your contract on Testnet…</p>
+        ) : signedIn && needsContract ? (
           <>
+            {lookup.status === "Failed" ? <p className="muted" role="status">Could not look up your contract.</p> : null}
             <button type="button" className={buttonClass("ink")} onClick={() => void deployContract()} disabled={action?.status === "pending"}>
               Deploy my Docket contract
             </button>
