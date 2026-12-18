@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { shortKey } from "@/lib/format";
-import { usePrivyWallet } from "@/lib/privyWallet";
+import { usePrivyWallet } from "@/lib/privyContext";
 import { WalletPanel } from "./WalletPanel";
 import w from "./wallet.module.css";
 

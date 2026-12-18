@@ -14,7 +14,7 @@ import { deployInstance } from "@docket/client/sandbox";
 import { keypairSigner, rpcServer, type Signer } from "@docket/client/tx";
 import { plainError } from "./errors";
 import { connectWallet, detectWallet, freighterSigner } from "./freighter";
-import { usePrivyWallet } from "./privyWallet";
+import { usePrivyWallet } from "./privyContext";
 
 /** The merchant this dashboard acts for: a Judge Mode throwaway key, a Freighter account or an email or passkey wallet. */
 export interface Merchant {

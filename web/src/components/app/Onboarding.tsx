@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { usePrivyWallet } from "@/lib/privyWallet";
+import { usePrivyWallet } from "@/lib/privyContext";
 import { useSession } from "@/lib/session";
 import { shortKey } from "@/lib/format";
 import { buttonClass } from "../ui/button";

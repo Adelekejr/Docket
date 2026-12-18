@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { shortKey } from "@/lib/format";
-import { usePrivyWallet } from "@/lib/privyWallet";
+import { usePrivyWallet } from "@/lib/privyContext";
 import { useSession } from "@/lib/session";
 import { Wordmark } from "../ui/Logo";
 import { WalletButton } from "../wallet/WalletButton";

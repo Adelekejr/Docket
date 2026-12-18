@@ -2,40 +2,19 @@
 
 import { PrivyProvider, useLogin, useLogout, usePrivy, type User } from "@privy-io/react-auth";
 import { useCreateWallet, useSignRawHash } from "@privy-io/react-auth/extended-chains";
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { TESTNET } from "@docket/client/config";
-import { PRIVY_INITIAL, privyReducer, type PrivyState } from "@docket/client/flows/privy";
+import { PRIVY_INITIAL, privyReducer } from "@docket/client/flows/privy";
 import { fund } from "@docket/client/friendbot";
 import { UserDeclined } from "@docket/client/keeper/runner";
 import type { Signer } from "@docket/client/tx";
 import { plainError } from "./errors";
 import { privySigner, type SignRawHash } from "./privy";
-import { readWallet, type WalletFigures } from "./withdraw";
+import { PrivyWalletContext, type Balance, type PrivyWallet } from "./privyContext";
+import { readWallet } from "./withdraw";
 
 // A literal read, so Next.js inlines it at build time. Unset hides every email or passkey option.
 const APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
-
-/** The wallet's Testnet XLM: loading, read (null when the account is not funded yet), or unreadable. */
-type Balance = { status: "loading" } | { status: "ready"; figures: WalletFigures | null } | { status: "error"; error: string };
-
-export interface PrivyWallet {
-  ready: boolean;
-  state: PrivyState;
-  balance: Balance;
-  signer: Signer | null;
-  signIn(): void;
-  signOut(): void;
-  fundWallet(): Promise<void>;
-  refreshBalance(): void;
-  retry(): void;
-}
-
-const PrivyWalletContext = createContext<PrivyWallet | null>(null);
-
-/** The email or passkey wallet, or null when Privy is not configured. */
-export function usePrivyWallet(): PrivyWallet | null {
-  return useContext(PrivyWalletContext);
-}
 
 function stellarAddress(user: User | null): string | null {
   const wallet = user?.linkedAccounts.find((account) => account.type === "wallet" && account.chainType === "stellar");

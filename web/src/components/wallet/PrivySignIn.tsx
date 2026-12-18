@@ -1,6 +1,6 @@
 "use client";
 
-import { usePrivyWallet } from "@/lib/privyWallet";
+import { usePrivyWallet } from "@/lib/privyContext";
 import { buttonClass, type ButtonVariant } from "../ui/button";
 import { PRIVY_TEXT } from "./text";
 import w from "./wallet.module.css";

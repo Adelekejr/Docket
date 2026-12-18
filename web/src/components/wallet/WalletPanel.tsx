@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TESTNET } from "@docket/client/config";
 import { plainError } from "@/lib/errors";
 import { formatXlm, shortKey } from "@/lib/format";
-import type { PrivyWallet } from "@/lib/privyWallet";
+import type { PrivyWallet } from "@/lib/privyContext";
 import { checkAmount, isWithdrawDestination, withdraw, type WalletFigures } from "@/lib/withdraw";
 import { buttonClass } from "../ui/button";
 import { AddressBox } from "../ui/Copy";

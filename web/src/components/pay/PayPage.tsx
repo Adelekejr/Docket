@@ -19,7 +19,7 @@ import { PRIVY_TEXT } from "@/components/wallet/text";
 import { WalletButton } from "@/components/wallet/WalletButton";
 import { formatXlm, parseXlm, shortKey } from "@/lib/format";
 import { useMounted } from "@/lib/hooks";
-import { usePrivyWallet } from "@/lib/privyWallet";
+import { usePrivyWallet } from "@/lib/privyContext";
 import { formatDateTime } from "@/lib/time";
 import { usePayData } from "./usePayData";
 import { usePayer } from "./usePayer";
