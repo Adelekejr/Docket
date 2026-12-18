@@ -65,15 +65,22 @@ export default function Deposits() {
                   </span>
                   <span className="mono">{formatXlm(st.event.amount)} XLM</span>
                   <Hash hash={st.event.txHash} />
-                  <button
-                    type="button"
-                    className={buttonClass("ink", "small")}
-                    disabled={capped}
-                    title={capped ? "More than the contract holds unallocated." : undefined}
-                    onClick={() => void run(key, (c, signer) => c.returnStray(signer, TESTNET.token, st.event.amount, st.event.from))}
-                  >
-                    Return to sender
-                  </button>
+                  <span style={{ display: "grid", gap: 6, justifyItems: "start" }}>
+                    <button
+                      type="button"
+                      className={buttonClass("ink", "small")}
+                      disabled={capped}
+                      aria-describedby={capped ? `${key}:why` : undefined}
+                      onClick={() => void run(key, (c, signer) => c.returnStray(signer, TESTNET.token, st.event.amount, st.event.from))}
+                    >
+                      Return to sender
+                    </button>
+                    {capped ? (
+                      <span id={`${key}:why`} className="faint" style={{ fontSize: 12.5, maxWidth: 220 }}>
+                        This amount is no longer unallocated in the contract, so there is nothing left to return.
+                      </span>
+                    ) : null}
+                  </span>
                 </div>
               );
             })
