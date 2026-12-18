@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import { TESTNET } from "@docket/client/config";
 import type { Booking } from "@docket/client/contract";
 import { recordedPayments, transfersInTransaction } from "@docket/client/events";
@@ -8,13 +8,13 @@ import { horizonTransfers } from "@docket/client/horizon";
 import { compareBooking, type ChainSide, type InspectorRow, type Verdict } from "@docket/client/inspector";
 import { rpcServer } from "@docket/client/tx";
 import { formatXlm, shortKey } from "@/lib/format";
+import { bookingKey, inspectorView, type InspectorEvent, type InspectorView } from "@/lib/inspectorView";
 import { CopyButton } from "../ui/Copy";
 import { Skeleton } from "../ui/States";
 import d from "./dash.module.css";
 import p from "./proof.module.css";
 
 type Result =
-  | { status: "loading" }
   | { status: "book"; rows: InspectorRow[]; verdict: Verdict; source: ChainSide["source"] | null }
   | { status: "pay"; txHash: string | null; transfer: { from: string; amount: bigint } | null };
 
@@ -57,17 +57,27 @@ const show = (label: string, v: string) => (label === "Amount" ? `${formatXlm(Bi
 
 /** Payment Proof Inspector: the raw chain event next to Docket's record of it. Never defaults to a tick. */
 export function ProofInspector({ contractId, invoiceId, booking, deployLedger }: { contractId: string; invoiceId: bigint; booking: Booking; deployLedger: number }) {
-  const [result, setResult] = useState<Result>({ status: "loading" });
+  const key = bookingKey(booking);
+  const [view, dispatch] = useReducer(
+    (state: InspectorView<Result>, event: InspectorEvent<Result>) => inspectorView(state, event),
+    { key, status: "loading" },
+  );
+  // The dashboard hands over a fresh booking object on every refresh; only its own fields decide a new check.
+  const latest = useRef(booking);
+  useEffect(() => {
+    latest.current = booking;
+  }, [booking]);
   useEffect(() => {
     let live = true;
-    setResult({ status: "loading" });
-    void inspect(contractId, invoiceId, booking, deployLedger).then((r) => live && setResult(r));
+    dispatch({ type: "CHECK", key });
+    void inspect(contractId, invoiceId, latest.current, deployLedger).then((result) => live && dispatch({ type: "RESULT", key, result }));
     return () => {
       live = false;
     };
-  }, [contractId, invoiceId, booking, deployLedger]);
+  }, [contractId, invoiceId, key, deployLedger]);
 
-  if (result.status === "loading") return <div className={p.box}><Skeleton h={14} w="60%" /><Skeleton h={14} /><Skeleton h={14} w="80%" /></div>;
+  if (view.status === "loading" || view.key !== key) return <div className={p.box}><Skeleton h={14} w="60%" /><Skeleton h={14} /><Skeleton h={14} w="80%" /></div>;
+  const { result } = view;
   if (result.status === "pay") {
     return (
       <div className={p.box}>
