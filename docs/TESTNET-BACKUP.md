@@ -1,6 +1,6 @@
 # Testnet backup list
 
-Every contract ID, wasm hash and transaction hash that Docket's docs and pages show, checked against Stellar Testnet on 15 Dec 2026 (latest ledger 6262785). If Testnet is reset, this file and the screenshots below are the record of what existed. Explorer: `https://stellar.expert/explorer/testnet/tx/<hash>`. Horizon: `https://horizon-testnet.stellar.org/transactions/<hash>`.
+Every contract ID, wasm hash and transaction hash that Docket's docs and pages show, checked against Stellar Testnet on 15 Dec 2026 (latest ledger 6262785). If Testnet is reset, this file is the record of what existed. Explorer: `https://stellar.expert/explorer/testnet/tx/<hash>`. Horizon: `https://horizon-testnet.stellar.org/transactions/<hash>`.
 
 How it was checked: each transaction hash was fetched from Horizon (it exists and `successful` is true); each contract ID's code was fetched with `stellar contract fetch` and hashed; each wasm hash was fetched with `stellar contract fetch --wasm-hash`. `npm run check-proof` also checks that every transaction in `deployments/proof.json` and `deployments/aging.json` touched the contract it is listed under (25 of 25).
 
@@ -162,14 +162,4 @@ All 44 transactions exist on Testnet and succeeded (the last four, from the agin
 
 ## Screenshots
 
-The pages that show these, captured from the local app on 15 Dec 2026:
-
-- `/proof` at 390: [screens/phase-5/proof-390.png](screens/phase-5/proof-390.png)
-- `/proof` at 820: [screens/phase-5/proof-820.png](screens/phase-5/proof-820.png)
-- `/proof` at 1440: [screens/phase-5/proof-1440.png](screens/phase-5/proof-1440.png)
-- `/proof` at 1920: [screens/phase-5/proof-1920.png](screens/phase-5/proof-1920.png)
-- `/judge` at 390: [screens/phase-5/judge-390.png](screens/phase-5/judge-390.png)
-- `/judge` at 820: [screens/phase-5/judge-820.png](screens/phase-5/judge-820.png)
-- `/judge` at 1440: [screens/phase-5/judge-1440.png](screens/phase-5/judge-1440.png)
-- `/judge` at 1920: [screens/phase-5/judge-1920.png](screens/phase-5/judge-1920.png)
-- A live walkthrough run with its hashes: [screens/phase-4/judge-run-1440.png](screens/phase-4/judge-run-1440.png), [screens/phase-4/judge-run-390.png](screens/phase-4/judge-run-390.png)
+The pages that show these are live at https://docket-alpha-one.vercel.app/proof and https://docket-alpha-one.vercel.app/judge.

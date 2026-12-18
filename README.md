@@ -20,11 +20,11 @@ Freelancers, studios and small businesses that bill in crypto on Stellar.
 
 ## Try it
 
-![Docket homepage](docs/screens/phase-5/home-1440.png)
-![Merchant dashboard with invoices, metrics and the invoice inspector](docs/screens/phase-5/dashboard-1440.png)
-![Pay page on a phone, with the amount, pay buttons and the invoice's W address](docs/screens/phase-5/pay-open-390.png)
-![Judge Walkthrough with its scenarios](docs/screens/phase-5/judge-1440.png)
-![Proof page listing real Testnet transactions](docs/screens/phase-5/proof-1440.png)
+![Docket homepage](docs/screens/home-1440.png)
+![Merchant dashboard with invoices, metrics and the invoice inspector](docs/screens/dashboard-1440.png)
+![Pay page on a phone, with the amount, pay buttons and the invoice's W address](docs/screens/pay-open-390.png)
+![Judge Walkthrough with its scenarios](docs/screens/judge-1440.png)
+![Proof page listing real Testnet transactions](docs/screens/proof-1440.png)
 
 - **Judge Mode** (nothing to install): open [/app](https://docket-alpha-one.vercel.app/app) or [/judge](https://docket-alpha-one.vercel.app/judge) and press *Start Judge Mode*. Docket makes a temporary Testnet wallet in your tab, funds it from Friendbot and deploys your own Docket contract. The wallet disappears when you close the tab.
 - **Judge Walkthrough** ([/judge](https://docket-alpha-one.vercel.app/judge)): one click per scenario, live on Testnet: exact payment, accidental short payment, overpay then surplus refund, payment to the W address (booked by the keeper), stray deposit. Every step shows its transaction hash. The Expired path takes 72 hours, so it is shown from real transactions recorded earlier.
@@ -92,7 +92,7 @@ USDC and other tokens (one token per contract instance), and cross-chain payment
 - Docket wasm hash: `e8faa05cb5d257f3ea939d7701f72aeb75f3f9570b0c1693696ebfb8f381f371`
 - A real W-address payment, booked by the merchant: contract `CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q`, invoice 1, transfer `d058bb5dd7b8dc91efc82018fd222f4cc13ed4df71444ea1a8e223eda594a2ed`, booking `368f29f1cb62c43fdb3a13598fc8457ae40b732a9df1f2f37ac8b2e6c3509826`.
 - Every other transaction is listed in `deployments/proof.json` and on `/proof`, with explorer links.
-- Backup list of every contract ID and hash above, checked against the chain, with screenshots: `docs/TESTNET-BACKUP.md`.
+- Backup list of every contract ID and hash above, checked against the chain: `docs/TESTNET-BACKUP.md`.
 
 ## Run it locally
 
@@ -155,7 +155,7 @@ contract/      Soroban contract (Rust): state machine, book, pay, tests
 client/        TypeScript library and scripts: config, addresses, contract calls, events, keeper
 web/           Next.js app: homepage, dashboard, pay page, walkthrough, proof
 deployments/   Testnet contract IDs and every recorded transaction
-docs/          State machines, keeper, screenshots
+docs/          State machines, keeper, Testnet backup list, screenshots
 ```
 
 ## Licence
