@@ -31,6 +31,7 @@ Environment variables (all optional, all public; see `.env.example`). No secrets
 |---|---|---|
 | `NEXT_PUBLIC_DOCKET_CONTRACT_ID` | Contract instance the app and scripts use | from `deployments/testnet.json` |
 | `NEXT_PUBLIC_DOCKET_RPC_URL` | Soroban RPC endpoint | `https://soroban-testnet.stellar.org` |
+| `NEXT_PUBLIC_PRIVY_APP_ID` | Privy App ID for the optional email or passkey wallet. A public ID, not a secret. Unset hides that option | unset (`.env.example` has the project's ID) |
 | `DOCKET_MERCHANT_SECRET` | Only for `npm run keeper-book` and `npm run seed-aging`: the demo merchant's Testnet secret. Keep it in your shell, never in a file in this repo | none |
 | `DOCKET_BASE_URL` | Only for `npm run smoke` and the screenshot script | `http://localhost:3000` |
 
@@ -92,6 +93,7 @@ Other commands:
 - Few wallets can send to W addresses yet. Freighter 5.52 or newer can, according to its release notes; we have not tested sending to a W address from Freighter itself.
 - **The keeper only sees the last ~7 days.** It reads events from Testnet RPC, which keeps about 7 days of history. If the dashboard was closed for longer, the keeper starts at the oldest ledger RPC still keeps, carries on, and shows a warning that older payments could not be scanned. A W-address payment that was not booked within that window can no longer be found by the keeper, so the merchant should open the dashboard at least once a week. "Rescan history" on the Deposits tab rebuilds the Unmatched deposits list, but only as far back as the same window. `pay` payments are recorded by the contract and are not affected.
 - A payment sent on time to a W address can still land in Unmatched deposits if the keeper does not book it before someone calls `expire` (possible once `due_date + 72h` has passed). The merchant can then return it with `return_stray`. This follows from the trust model.
+- **Email or passkey wallets are held through Privy, a third party.** The key lives with Privy; Docket never sees it. The option is optional and Testnet only, and Freighter, Judge Mode and Testnet 1-Click Pay work without it. Withdraw sends Testnet XLM to a plain `G…` address only.
 - Receipts are not permanent. Invoices and bookings live in persistent storage kept alive by TTL extension (the keeper extends active records); an archived record can be restored with a restore transaction. The app shows an unreadable record as "Unavailable, restore needed", never as a state.
 
 ## Mocked or unfinished
@@ -100,6 +102,7 @@ Other commands:
 - The Expired path in the walkthrough is shown from recorded transactions, not run live (72 hours). It was seeded on 15 Dec 2026 and finished on 18 Dec 2026 on the demo contract: both invoices expired, booking the on-time deposit was rejected, the deposit went back with `return_stray` and the short payment with `refund_paid`. Every hash is on `/judge` and `/proof` and in `deployments/aging.json`.
 - Freighter signing was tested in an automated browser with the extension built from its public source (5.54.0), not the store build.
 - Stellar Registry publish: not done.
+- Email or passkey sign-in: the signer, the Withdraw checks and the state machine are unit-tested, and a Stellar transaction signed through Privy was submitted on Testnet before this feature was built. A full email or passkey sign-in in this app, the wallet panel signed in, and a live Withdraw have not been run end to end.
 
 ## Future
 

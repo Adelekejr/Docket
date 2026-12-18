@@ -165,3 +165,26 @@ Builds run: `npm run build` (web) -> ok; `stellar contract build` -> ok, hash e8
 Deviations from CLAUDE.md: none.
 Open questions for Hammed: ten other CSS-module rules use a global class the same way (`.cr .mono`, `.row .mono`, `.recRow .mono`, `.secHead .label`, `.cnode .mono`, `.pr .mono`, `.steps .mono`, `.featureHead .label`, `.item .label`/`.itemOn .label`, `.head .label`) and have never applied. Turning them on changes approved looks (for example teal section labels); removing them changes nothing on screen. Which?
 Not verified: none.
+
+## Email or passkey wallet (Privy), branch feat/privy-wallet  (18 Dec 2026, WAT)
+Done:
+- Branch `feat/privy-wallet` from main b06b7b1. Not merged, no tag.
+- `docs/APP-STATES.md`: the email or passkey wallet state machine (14 rows), its messages, the wallet panel and Withdraw rules, and pay-flow row 10 `PAY_WITH_PRIVY`. Committed before the code.
+- `@privy-io/react-auth` pinned at 3.53.1 (lockfile committed). No other dependency.
+- Reducer `client/src/flows/privy.ts` with full matrix tests; `PAY_WITH_PRIVY` in the pay flow.
+- `web/src/lib/privy.ts`: `privySigner` implements the existing `Signer` (tx hash signed through `signRawHash`, 64-byte signature required, added to the envelope). `client/src/tx.ts` is unchanged.
+- `web/src/lib/withdraw.ts`: plain G destinations only (`StrKey.isValidEd25519PublicKey`); spendable = native − selling liabilities − (2 + subentries + sponsoring − sponsored) × base reserve − fee, with base reserve from Horizon's latest ledger and fee from Horizon fee stats; a missing destination gets a plain message; classic native payment built with the existing @stellar/stellar-sdk.
+- Privy is mounted only in `/app` and `/pay` layouts, email and passkey only, Ethereum and Solana wallets off. The Stellar wallet is created only after the visitor chooses to sign in and has none. Without `NEXT_PUBLIC_PRIVY_APP_ID` every email or passkey option is hidden (checked: build passes, 0 sign-in buttons on /app and the pay page).
+- Pay page: "Sign in with email or passkey", Fund on Testnet when unfunded, "Pay with email or passkey wallet" (calls `pay`), wallet button in the header.
+- Onboarding: the same deploy or attach flow as Freighter, signed with the email or passkey wallet (`Merchant.kind` "privy"). A signed-in email or passkey wallet is used before a connected Freighter. Book button works for it.
+- Wallet panel: full address with Copy, Testnet XLM balance, Fund on Testnet, Withdraw with a confirm step and explorer link, Sign out. Opens from the address in the dashboard side panel, the phone top bar (900 px and below) and the pay page header.
+- README (env var, Known limits, Mocked or unfinished), AGENTS.md env var and `.env.example` updated.
+In progress: none.
+Next: Hammed's review of the branch.
+Tests run: `npm test` -> client 422 passed, web 24 passed (privySigner 5, Withdraw 15); `npm run typecheck` -> clean; `npm run smoke` -> 2 passed; `npm run check-proof` -> 29 of 29.
+`npm audit` -> 16 (3 moderate, 13 high). main had 2 moderate (semver through @stellar/freighter-api). The 14 new ones come through Privy's dependencies (ws 8.0.0 to 8.22.2, GHSA-37g9-w4hg-h9qr; zod below 4.6.6, GHSA-mrhx-c7xc-m3w5; and the @reown/appkit packages that depend on them). npm's only fix is Privy 3.17.0, a downgrade off the pinned version, so nothing was changed.
+Builds run: `npm run build` -> ok; also ok with `NEXT_PUBLIC_PRIVY_APP_ID` empty.
+Screens: pay page and /app onboarding, signed out, at 390, 820, 1440 and 1920; no horizontal overflow. Not committed. In this sandbox Privy's servers are blocked, so Privy never reports ready and the sign-in button shows disabled.
+Deviations from CLAUDE.md: none. The Privy dependency was added on Hammed's instruction.
+Open questions for Hammed: the audit findings above.
+Not verified: a live email sign-in in this app; passkey sign-in; Stellar wallet creation from the app; the signed-in wallet panel; Fund, Pay and Withdraw with the email or passkey wallet (Withdraw not verified live); the layout of the signed-in header and panel at each width.

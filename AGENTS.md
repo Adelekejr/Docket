@@ -14,6 +14,7 @@ Installs with `npm ci`, builds the Next.js app and starts it on http://localhost
 
 - `NEXT_PUBLIC_DOCKET_CONTRACT_ID` (optional, public): contract instance; default from `deployments/testnet.json`.
 - `NEXT_PUBLIC_DOCKET_RPC_URL` (optional, public): Soroban RPC; default `https://soroban-testnet.stellar.org`.
+- `NEXT_PUBLIC_PRIVY_APP_ID` (optional, public): Privy App ID for the email or passkey wallet; the value is in `.env.example`. Unset hides that option. There is no Privy app secret, and none may be added.
 - `DOCKET_MERCHANT_SECRET` (only for `npm run keeper-book` and `npm run seed-aging`): the demo merchant's Testnet secret. Shell environment only; never commit it.
 - `DOCKET_BASE_URL` (only for `npm run smoke` and `web/scripts/screens.ts`): where the app runs; default `http://localhost:3000`.
 
