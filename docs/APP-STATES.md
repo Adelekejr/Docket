@@ -1,6 +1,6 @@
 # App state machines
 
-Four small state machines run in the browser: the Freighter wallet connection, the email or passkey wallet (Privy), Judge Mode, and the pay flow. Each is a pure reducer `(state, event) -> state` in `client/src/flows/`, with the side effects (extension calls, Friendbot, RPC) in the web app. Every row below is a test, and every `(state, event)` pair that is not in a table is rejected: the state stays the same object.
+Five small state machines run in the browser: the Freighter wallet connection, the email or passkey wallet (Privy), looking for your contract, Judge Mode, and the pay flow. Each is a pure reducer `(state, event) -> state` in `client/src/flows/`, with the side effects (extension calls, Friendbot, RPC) in the web app. Every row below is a test, and every `(state, event)` pair that is not in a table is rejected: the state stays the same object.
 
 ## Wallet connection (Freighter)
 
@@ -86,6 +86,36 @@ Withdraw sends a classic Stellar payment of native XLM:
 - An amount above the spendable amount is blocked. A confirm step shows the full destination and the amount before anything is signed.
 - A destination account that does not exist on Testnet gets a plain message, and nothing is sent.
 - After sending, the panel links to the transaction on the explorer. No memo, no address book, no saved recipients.
+
+## Looking for your contract (own wallet)
+
+When Freighter or the email or passkey wallet is connected on `/app` and this browser has no saved contract for that address (`docket:merchant:testnet:<address>` in `localStorage`, for example after site data was cleared), Docket looks the contract up from Testnet history before offering to deploy a new one. Judge Mode never does this: its key lives in `sessionStorage` for one tab and is not an account anyone logs back into.
+
+| # | From | Event | To |
+|---|---|---|---|
+| 1 | Idle | LOOKUP (address) | Looking |
+| 2 | Looking | FOUND (contractId) | Found |
+| 3 | Looking | NONE | NotFound |
+| 4 | Looking | FAILED | Failed |
+| 5 | Found | CHOOSE_OTHER | NotFound |
+| 6 | any | RESET | Idle |
+
+Any other pair is rejected and leaves the state unchanged. RESET runs when the connected address changes or the wallet signs out, so each address is looked up at most once per visit.
+
+The lookup is read-only and bounded. It never deploys and never pays.
+
+- History: the account's operations on Horizon, newest first, at most 3 pages of 200, with a 20-second limit on the whole lookup.
+- A candidate is an `invoke_host_function` that created a contract (`CreateContract` or `CreateContractV2`), succeeded, and whose deployer (`address`) is this wallet. Horizon's operation record does not carry the new contract ID, and Horizon no longer returns the transaction's result metadata. The ID is derived the way the protocol defines it: the SHA-256 of the `ENVELOPE_TYPE_CONTRACT_ID` preimage (network ID, deployer address, salt). The demo deploy `e6c179be…` derives to `CAU577DG…SJWF`, the same ID RPC's metadata returns for that transaction.
+- History alone is never trusted. A candidate is kept only if the contract itself, read from the chain, names this wallet as merchant and runs a wasm hash in the known Docket list. At most 10 candidates are read.
+- The most recent match opens and is saved again under the same `localStorage` key.
+
+| State | Message | Next step |
+|---|---|---|
+| Idle | none | none |
+| Looking | Looking for your contract on Testnet… | Wait. |
+| Found | Reopened your contract, with its full contract ID. | Use it, or choose a different contract (back to the paste box). |
+| NotFound | The usual choice: deploy a contract, or paste a contract ID (C…). | Deploy or paste. |
+| Failed | Could not look up your contract. Plus the usual choice. | Deploy or paste. |
 
 ## Judge Mode
 
