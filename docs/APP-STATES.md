@@ -101,4 +101,4 @@ Any other pair is rejected and leaves the state unchanged. RUN is rejected while
 | Done | What happened, with every transaction hash and the invoice's final state. | Run another, or open it in the dashboard. |
 | Failed | Which step failed and why (Friendbot and RPC limits are expected). | Retry the step. |
 
-The Expired path cannot run live (the grace period is 72 hours). It is shown from the real transactions in `deployments/aging.json`, labelled as recorded transactions. Steps not yet run are shown as scheduled, never as done.
+The Expired path cannot run live (the grace period is 72 hours). It is shown from the real transactions in `deployments/aging.json`, labelled as recorded transactions. It was seeded on 15 Dec 2026 and finished on 18 Dec 2026, once the 72 hours had passed, so every step is shown as done with its transaction (or, for the simulated `book` and the read-backs, with what the contract returned).
