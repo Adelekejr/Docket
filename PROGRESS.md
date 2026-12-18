@@ -189,3 +189,11 @@ Deviations from CLAUDE.md: none. The Privy dependency was added on Hammed's inst
 Open questions for Hammed: the audit findings above.
 Not verified: a live email sign-in in this app; passkey sign-in; Stellar wallet creation from the app; the signed-in wallet panel; Fund, Pay and Withdraw with the email or passkey wallet (Withdraw not verified live); the layout of the signed-in header and panel at each width.
 Follow-up (18 Dec 2026): Privy stays at 3.53.1 and the audit findings are accepted (README Known limits line added; `npm audit fix` not run). /judge no longer pulls Privy code: the wallet type, context and `usePrivyWallet` moved to `web/src/lib/privyContext.ts`, which imports nothing from Privy. Only the /app and /pay layouts mount `PrivyWalletProvider`. `npm test` -> client 422, web 24 passed; `npm run typecheck` -> clean; `npm run build` with the App ID set -> ok. First-load JS, measured from each page's HTML script tags and gzipped (Next 16 no longer prints it): / 183.3 kB, /judge 319.5 kB, /proof 311.3 kB, /app 701.7 kB, /pay 700.1 kB. Privy chunks in first load: 0 on /, /judge and /proof, 6 on /app and /pay. /, /judge and /proof make no requests to Privy; Next's link prefetch of /app still downloads Privy chunks there after load, without running them.
+
+## Cleanup  (18 Dec 2026, WAT)
+Done:
+- `CLAUDE.md` and `docket-build-plan.md` were the private build brief and plan used while building. They were removed before publication. `docs/STATE-MACHINE.md` no longer points at them; it is this repo's contract specification on its own. Older entries above still name them and are left as written.
+- README reordered for readers (problem, what Docket does, who it is for, try it with images, then the details); the live demo link added; email sign-in described as tested by hand, passkey as not verified.
+Files changed:
+- Step 1: `README.md`.
+- Step 2: deleted `CLAUDE.md`, `docket-build-plan.md`; changed `docs/STATE-MACHINE.md`, `PROGRESS.md`.

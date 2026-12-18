@@ -1,6 +1,6 @@
 # Docket invoice state machine
 
-This is the contract's specification. Every row and every rejection below is a test in `contract/src/tests/`. It matches section 4 of `docket-build-plan.md` and section 5 of `CLAUDE.md`; if they ever disagree, the plan wins.
+This is the contract's specification. Every row and every rejection below is a test in `contract/src/tests/`.
 
 ## Constants
 
