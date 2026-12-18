@@ -78,6 +78,7 @@ const P_STATUSES: PayStatus[] = ["Idle", "Funding", "Signing", "Submitting", "Co
 const P_EVENTS: PayEvent[] = [
   { type: "PAY_WITH_TESTNET", amount: 5n },
   { type: "PAY_WITH_FREIGHTER", amount: 5n },
+  { type: "PAY_WITH_PRIVY", amount: 5n },
   { type: "FUNDED" },
   { type: "SIGNED" },
   { type: "CONFIRMED", hash: "ab", ledger: 9 },
@@ -89,6 +90,7 @@ const P_EVENTS: PayEvent[] = [
 const P_ALLOWED: Record<string, string> = {
   "Idle PAY_WITH_TESTNET": "Funding",
   "Idle PAY_WITH_FREIGHTER": "Signing",
+  "Idle PAY_WITH_PRIVY": "Signing",
   "Funding FUNDED": "Signing",
   "Signing SIGNED": "Submitting",
   "Submitting CONFIRMED": "Confirmed",

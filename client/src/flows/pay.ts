@@ -12,6 +12,7 @@ interface PayState {
 export type PayEvent =
   | { type: "PAY_WITH_TESTNET"; amount: bigint }
   | { type: "PAY_WITH_FREIGHTER"; amount: bigint }
+  | { type: "PAY_WITH_PRIVY"; amount: bigint }
   | { type: "FUNDED" }
   | { type: "SIGNED" }
   | { type: "CONFIRMED"; hash: string; ledger: number }
@@ -28,6 +29,7 @@ export function payReducer(state: PayState, event: PayEvent): PayState {
   switch (event.type) {
     case "PAY_WITH_TESTNET":
     case "PAY_WITH_FREIGHTER":
+    case "PAY_WITH_PRIVY":
       return state.status === "Idle"
         ? { ...PAY_INITIAL, status: event.type === "PAY_WITH_TESTNET" ? "Funding" : "Signing", amount: event.amount }
         : state;
