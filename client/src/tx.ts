@@ -66,6 +66,20 @@ export function invokeContract<T>(
   return submitOperation<T>(config, new Contract(contractId).call(method, ...args), signer);
 }
 
+/** Pause before sending again after RPC answers TRY_AGAIN_LATER. */
+const TRY_AGAIN_MS = 2_000;
+
+/**
+ * Sends the same signed transaction a second time, after a short pause, when RPC answers
+ * TRY_AGAIN_LATER (it did not take the transaction, so sending it again cannot double it).
+ */
+export async function sendOnceMore<T extends { status: string }>(send: () => Promise<T>, delayMs = TRY_AGAIN_MS): Promise<T> {
+  const first = await send();
+  if (first.status !== "TRY_AGAIN_LATER") return first;
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
+  return send();
+}
+
 /** Simulates, signs and submits one Soroban operation, then waits for its result. */
 export async function submitOperation<T>(
   config: NetworkConfig,
@@ -88,7 +102,10 @@ export async function submitOperation<T>(
     await signer.signTransaction(prepared.toXDR(), config.passphrase),
     config.passphrase,
   );
-  const sent = await server.sendTransaction(signed);
+  const sent = await sendOnceMore(() => server.sendTransaction(signed));
+  if (sent.status === "TRY_AGAIN_LATER") {
+    throw toDocketError("Testnet RPC is busy and did not take the transaction. Nothing was sent; try again in a moment.");
+  }
   if (sent.status === "ERROR") {
     throw toDocketError(`submit failed: ${sent.errorResult?.toXDR("base64") ?? "unknown"}`);
   }
