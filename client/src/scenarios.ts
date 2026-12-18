@@ -68,6 +68,24 @@ function pay(amount: bigint): ScenarioStep {
   };
 }
 
+/**
+ * Pays what is still owed. On a retry after the payment was already recorded, the invoice is Paid
+ * and `pay` would be rejected, so the step reads the invoice first and sends nothing in that case.
+ */
+function payRest(amount: bigint): ScenarioStep {
+  return {
+    title: `Pay the remaining ${xlm(amount)} XLM with pay`,
+    async run(ctx) {
+      const id = current(ctx);
+      const before = await ctx.contract.invoice(id);
+      if (before.state === "Paid" && before.paid === before.due) {
+        return { note: `The remaining payment is already recorded. ${summarize(before)}`, txs: [] };
+      }
+      return pay(amount).run(ctx);
+    },
+  };
+}
+
 /** Waits for the open dashboard's keeper to book the W-address transfer. */
 async function waitForBooking(ctx: ScenarioContext, id: bigint): Promise<Invoice> {
   const deadline = Date.now() + BOOKING_WAIT_MS;
@@ -103,7 +121,7 @@ export const SCENARIOS: Scenario[] = [
     title: "Accidental short payment",
     summary: "The payer sends less than the amount due by mistake, then pays the rest through the same invoice.",
     path: "pay",
-    steps: [create("Mira Kovač", "Walkthrough: accidental short payment", 10n * XLM), pay(4n * XLM), pay(6n * XLM)],
+    steps: [create("Mira Kovač", "Walkthrough: accidental short payment", 10n * XLM), pay(4n * XLM), payRest(6n * XLM)],
   },
   {
     id: "overpay",
