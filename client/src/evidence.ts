@@ -26,13 +26,4 @@ interface AgingStep {
   detail: Record<string, unknown>;
 }
 
-export const AGING: { contractId: string; dueDate: number; expireAfter: number; steps: AgingStep[] } = aging;
-
-/** The finishing steps of the Expired path, in order, as seed-aging names them. */
-export const AGING_FINISH = [
-  "expire (unbooked W payment)",
-  "expire (short payment)",
-  "book of the on-time deposit after expiry: rejected (simulated)",
-  "return_stray to the payer",
-  "refund_paid (short payment)",
-];
+export const AGING: { contractId: string; steps: AgingStep[] } = aging;

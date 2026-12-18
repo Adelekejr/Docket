@@ -97,7 +97,7 @@ Other commands:
 ## Mocked or unfinished
 
 - The homepage animations are illustrations with example data, labelled "Example data". The app itself only shows chain data.
-- The Expired path in the walkthrough is shown from recorded transactions, not run live (72 hours). Its last steps run on Fri 18 Dec 2026; until then they are shown as scheduled.
+- The Expired path in the walkthrough is shown from recorded transactions, not run live (72 hours). It was seeded on 15 Dec 2026 and finished on 18 Dec 2026 on the demo contract: both invoices expired, booking the on-time deposit was rejected, the deposit went back with `return_stray` and the short payment with `refund_paid`. Every hash is on `/judge` and `/proof` and in `deployments/aging.json`.
 - Freighter signing was tested in an automated browser with the extension built from its public source (5.54.0), not the store build.
 - Stellar Registry publish: not done.
 

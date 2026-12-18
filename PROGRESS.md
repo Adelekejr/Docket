@@ -142,7 +142,7 @@ Deviations from CLAUDE.md:
 Open questions for Hammed: README wording needs your approval (it is new copy); the `/judge` and `/proof` page texts too.
 Not verified: Freighter from the Chrome Web Store (we used a build from source of the same version); sending to a W address from Freighter itself; the Expired path's finishing steps (run on 18 Dec).
 
-## Phase 5: hardening  (15 Dec 2026, WAT), in progress
+## Phase 5: hardening  (15 to 18 Dec 2026, WAT)
 Done:
 - Removed the two homepage-motion .webm files with `git rm` (f2301e2; no history rewrite). `*.webm` and `*.mp4` are now in `.gitignore`.
 - README Known limits: the `cargo audit` result (below) and "client name and note are public on-chain". README re-read against the code: commands, env vars, keeper, Inspector and Freighter claims all match. Added a link to the backup list.
@@ -152,11 +152,16 @@ Done:
 - `docs/TESTNET-BACKUP.md`: every contract ID, wasm hash and transaction hash shown in the docs and pages, with ledger and close time, plus screenshot links.
 - Chain re-check: all 40 transaction hashes exist on Horizon and succeeded; 11 contract IDs fetched (10 run the expected wasm, 1 is the native token); both wasm hashes fetched. `stellar contract build` reproduces wasm hash e8faa05c….
 - Review fixes (17 Dec 2026): the keeper clamps a scan older than the RPC window to the oldest ledger, carries on and warns "Older payments could not be scanned" (KEEPER.md row 11 RESCAN and `gap` added; reducer and runner tests); "Rescan history" on the Deposits tab; sandbox.ts comment now says Judge Mode keys live in sessionStorage for the tab; "matched without a memo" copy in README and home.ts; homepage example hash has no Copy button and no real hash; placeholder comment gone from home.ts; hero W address wraps in three equal lines; Amount/Received spacing in the invoice table; pay page without Freighter shows Testnet 1-Click Pay first with a short Freighter note (any width; a phone never has the extension). Phase 5 screenshots re-taken.
-In progress: none until the aging finish.
-Next: after the scheduled aging finish on Fri 18 Dec, extend the demo INV-1's TTL, rebuild /judge with the finished Expired path, add the README Friday note (review item 8), retry once on TRY_AGAIN_LATER in client/src/tx.ts (item 9), re-run check-proof, then tag phase-5. Only on Hammed's word, right before the repo goes public: delete CLAUDE.md, docket-build-plan.md and docs/screens/phase-3/proposal/, and fix links to them.
-Tests run (17 Dec, after the review fixes): `npm test` -> client 294 passed, web 4 passed; `npm run typecheck` -> clean; `cargo test` -> 96 passed; `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` -> clean; `npm run smoke` -> 2 passed; `npm run check-proof` -> 25 of 25.
+- Aging finish (18 Dec 2026, 08:40 WAT, scheduled run): `npm run seed-aging -- finish` on the demo contract. expire A `2454ff12…` and B `e15d2bcd…`; booking A's on-time deposit rejected in simulation with WrongState (106); return_stray of 3.00 XLM `f32b12a0…`; refund_paid of B's 2.00 XLM `9730ed99…`. Read-back: both Expired, B held 0, unaccounted 0. Recorded in `deployments/aging.json`.
+- INV-1 TTL extended after the finish to ledger 9,421,607 (about 16 Jun 2027), tx `ff97cd37…`; backup list updated with it and the four finish transactions.
+- /judge Expired path now shows every step as done, with the contract's answer for the simulated `book` and the read-backs; the scheduled-step code is removed. README Friday note updated (review item 8).
+- Submit retries once after TRY_AGAIN_LATER with a 2 s pause (`sendOnceMore` in client/src/tx.ts, 4 tests; review item 9).
+- Fixed: the demo contract ID under the Expired path made /judge scroll sideways at 390 (149 px). Cause: in CSS modules a global class in a selector (`.contract .mono`) is renamed, so the rule never applied. Fixed with `:global(.mono)`. Screenshots `docs/screens/phase-5/judge-expired-*.png`, no overflow at any width.
+In progress: none.
+Next: only on Hammed's word, right before the repo goes public: delete CLAUDE.md, docket-build-plan.md and docs/screens/phase-3/proposal/, and fix links to them.
+Tests run (18 Dec, after the aging finish): `npm test` -> client 298 passed, web 4 passed; `npm run typecheck` -> clean; `cargo test` -> 96 passed; `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` -> clean; `npm run smoke` -> 2 passed; `npm run check-proof` -> 29 of 29.
 `cargo audit` -> 1,650 advisories, 227 crates: 2 vulnerabilities (crypto-bigint 0.5.5 RUSTSEC-2026-0387; curve25519-dalek 4.1.3 RUSTSEC-2026-0620) and 2 unmaintained warnings (chrono 0.4.46 RUSTSEC-2026-0543; paste 1.0.15 RUSTSEC-2024-0436). All four come in only through soroban-sdk's `testutils` dev-dependency; `cargo tree --target wasm32v1-none -e normal` shows none in the deployed wasm.
 Builds run: `npm run build` (web) -> ok; `stellar contract build` -> ok, hash e8faa05c….
 Deviations from CLAUDE.md: none.
-Open questions for Hammed: none.
+Open questions for Hammed: ten other CSS-module rules use a global class the same way (`.cr .mono`, `.row .mono`, `.recRow .mono`, `.secHead .label`, `.cnode .mono`, `.pr .mono`, `.steps .mono`, `.featureHead .label`, `.item .label`/`.itemOn .label`, `.head .label`) and have never applied. Turning them on changes approved looks (for example teal section labels); removing them changes nothing on screen. Which?
 Not verified: none.

@@ -32,14 +32,14 @@ How it was checked: each transaction hash was fetched from Horizon (it exists an
 
 Contract data on Stellar expires unless its TTL is extended. On 15 Dec 2026 every contract instance, invoice record, bookings list and booked-event marker above, and both wasm entries, were extended by 3,110,399 ledgers (the network maximum, about 180 days) from a throwaway source account. Anyone may extend a TTL; it changes no data. The contract's own calls only extend a record when it has fewer than 432,000 ledgers left, so they never shorten these.
 
-One record was left alone: the demo contract's INV-0001, because nothing touches it before the scheduled aging finish on Fri 18 Dec 2026. It is extended after that run.
+The demo contract's INV-0001 was left alone until the scheduled aging finish had run (Fri 18 Dec 2026, 07:40 UTC), then extended the same way (tx `ff97cd37…`).
 
 Dates below assume about 5 seconds per ledger from ledger 6263098 (15 Dec 2026).
 
 | Contract or wasm | Record | Live until ledger | About |
 |---|---|---|---|
 | `CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF` | instance | 9,373,171 | 2027-06-13 |
-| `CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF` | Invoice(1) | 6,777,556 | 2027-01-14 |
+| `CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF` | Invoice(1) | 9,421,607 | 2027-06-16 (extended 18 Dec 2026) |
 | `CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF` | Invoice(2) | 9,373,492 | 2027-06-13 |
 | `CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF` | Bookings(2) | 9,373,492 | 2027-06-13 |
 | `CBG65R3MR6RYN243CG43YYMD5763VYSK45PTHVTI3GWYDHVYXVZHKR5Q` | instance | 9,373,477 | 2027-06-13 |
@@ -88,6 +88,7 @@ Extend transactions (all checked on Horizon: successful):
 | Transaction | Extends |
 |---|---|
 | `0ee54670dcfa1e1740730b0425c03278b7e01fbcdf6f400acdd2f0eafa779141` | CAU577DG… instance |
+| `ff97cd3787f8cacd6d428049a89dd25efc8d0b0ed226d8e05418e539fade59c4` | CAU577DG… INV-0001 (18 Dec 2026, after the aging finish) |
 | `de678b00fff74c260b7f90204139771ff32ce001c8d47c1b827ccf217d0014fd` | wasm e8faa05c… |
 | `3400fb481b10b11d10e61e417979425858c62d6c012251dd62eddcc282778762` | CBG65R3M… instance |
 | `f0986eb0c602511c2782e26b7c3aa3abfc990a10dd7193d911620d9430b68ec3` | CDYZY23F… records |
@@ -152,8 +153,12 @@ Extend transactions (all checked on Horizon: successful):
 | `4a08af73d355ed8b674ba3d5850db9951617860f1010d8a9633eab0c779cd58a` | 6261333 | 2026-12-15 10:25:18 | Browser and wallet checks: Freighter signs pay on the pay page: Recorded by contract | PROGRESS.md, deployments/proof.json |
 | `0ee54670dcfa1e1740730b0425c03278b7e01fbcdf6f400acdd2f0eafa779141` | 6262772 | 2026-12-15 12:25:13 | Extend the demo instance TTL | this file |
 | `de678b00fff74c260b7f90204139771ff32ce001c8d47c1b827ccf217d0014fd` | 6262774 | 2026-12-15 12:25:23 | Extend the Docket wasm TTL | this file |
+| `2454ff12c504069d94dc395acd300fb51a99980bbc898d7b7984d68faf4f7418` | 6311199 | 2026-12-18 07:40:50 | Aging (Expired path): expire (unbooked W payment) | deployments/aging.json |
+| `e15d2bcd165fe30f58082b52357244bfe5858e54d50b677f30561785c095bc67` | 6311200 | 2026-12-18 07:40:55 | Aging (Expired path): expire (short payment) | deployments/aging.json |
+| `f32b12a025d9684697e3ce56e22affa66de781c991d879754131a9329ac078b0` | 6311201 | 2026-12-18 07:41:00 | Aging (Expired path): return_stray to the payer | deployments/aging.json |
+| `9730ed99779e0702fd4d26d985432647543edf842076a1fb86b47fd2f9a354a4` | 6311202 | 2026-12-18 07:41:05 | Aging (Expired path): refund_paid (short payment) | deployments/aging.json |
 
-All 40 transactions exist on Testnet and succeeded.
+All 44 transactions exist on Testnet and succeeded (the last four, from the aging finish, checked on 18 Dec 2026).
 
 ## Screenshots
 

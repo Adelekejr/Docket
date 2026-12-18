@@ -1,7 +1,9 @@
 "use client";
 
 import { TESTNET } from "@docket/client/config";
-import { AGING, AGING_FINISH } from "@docket/client/evidence";
+import { DocketError } from "@docket/client/errors";
+import { AGING } from "@docket/client/evidence";
+import { formatXlm } from "@/lib/format";
 import { useMounted } from "@/lib/hooks";
 import { formatDateTime } from "@/lib/time";
 import styles from "./judge.module.css";
@@ -21,11 +23,21 @@ const LABEL: Record<string, string> = {
   "read back after finishing": "Read back after finishing",
 };
 
-/** The Expired path from the real transactions in deployments/aging.json. Unrun steps say so. */
+const STATE: Record<string, string> = { Open: "Open", PartiallyPaid: "Partially paid", Expired: "Expired" };
+const xlm = (stroops: unknown) => `${formatXlm(BigInt(String(stroops)))} XLM`;
+
+/** What a step without a transaction returned: a simulated rejection or a read-back of the contract. */
+function outcome(step: string, detail: Record<string, unknown>): string | null {
+  if (typeof detail.error === "number") return `Rejected by the contract: ${new DocketError(detail.error, "").name} (simulated, nothing sent)`;
+  if (step === "unaccounted before return_stray") return `Unaccounted: ${xlm(detail.unaccounted)}`;
+  if (step === "read back after finishing")
+    return `A ${STATE[String(detail.unbookedState)]}, B ${STATE[String(detail.shortPaidState)]}, held for B ${xlm(detail.shortPaidHeld)}, unaccounted ${xlm(detail.unaccounted)}`;
+  return null;
+}
+
+/** The Expired path from the real transactions in deployments/aging.json (seeded 15 Dec, finished 18 Dec 2026). */
 export function ExpiredPath() {
   const mounted = useMounted();
-  const done = new Set(AGING.steps.map((s) => s.step));
-  const scheduled = AGING_FINISH.filter((s) => !done.has(s));
   return (
     <>
       <div className={styles.head}>
@@ -33,7 +45,7 @@ export function ExpiredPath() {
         <h2>Expired path</h2>
         <p className="muted">
           An invoice can only expire 72 hours after its due date, so this cannot run live. These are real Testnet transactions on the demo contract,
-          made for this path. A payment that arrives after expiry is not booked into the invoice: it stays an unmatched deposit and the merchant can
+          made for this path: seeded on 15 Dec 2026 and finished on 18 Dec 2026, once the 72 hours had passed. A payment that arrives after expiry is not booked into the invoice: it stays an unmatched deposit and the merchant can
           return it.
         </p>
       </div>
@@ -46,6 +58,7 @@ export function ExpiredPath() {
             <div>
               <b>{LABEL[s.step] ?? s.step}</b>
               <p className="faint">{mounted ? formatDateTime(Date.parse(s.at) / 1000) : " "}</p>
+              {outcome(s.step, s.detail) ? <p className="muted">{outcome(s.step, s.detail)}</p> : null}
               {s.tx ? (
                 <a className={styles.tx} href={`${TESTNET.explorerUrl}/tx/${s.tx}`} target="_blank" rel="noreferrer">
                   <span className="label">ledger {s.ledger}</span>
@@ -54,17 +67,6 @@ export function ExpiredPath() {
                   </span>
                 </a>
               ) : null}
-            </div>
-          </li>
-        ))}
-        {scheduled.map((s) => (
-          <li key={s} className={styles.step} data-state="scheduled">
-            <span className={styles.dot} aria-hidden="true">
-              ·
-            </span>
-            <div>
-              <b>{LABEL[s] ?? s}</b>
-              <p className="faint">Scheduled, not yet run. Possible after {mounted ? formatDateTime(AGING.expireAfter) : " "}.</p>
             </div>
           </li>
         ))}
