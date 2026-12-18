@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@docket/client": "0.1.0",
+    "@privy-io/react-auth": "3.53.1",
     "@stellar/freighter-api": "6.0.1",
     "@stellar/stellar-sdk": "17.5.0",
     "next": "16.5.1",
