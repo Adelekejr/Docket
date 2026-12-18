@@ -64,6 +64,69 @@
         "shortPaidHeld": "20000000",
         "unaccounted": "30000000"
       }
+    },
+    {
+      "step": "expire (unbooked W payment)",
+      "at": "2026-12-18T07:40:50.978Z",
+      "tx": "2454ff12c504069d94dc395acd300fb51a99980bbc898d7b7984d68faf4f7418",
+      "ledger": 6311199,
+      "detail": {
+        "invoiceId": 1
+      }
+    },
+    {
+      "step": "expire (short payment)",
+      "at": "2026-12-18T07:40:56.436Z",
+      "tx": "e15d2bcd165fe30f58082b52357244bfe5858e54d50b677f30561785c095bc67",
+      "ledger": 6311200,
+      "detail": {
+        "invoiceId": 2
+      }
+    },
+    {
+      "step": "book of the on-time deposit after expiry: rejected (simulated)",
+      "at": "2026-12-18T07:40:56.557Z",
+      "detail": {
+        "error": 106,
+        "paidAt": 1797319443,
+        "dueDate": 1797319730,
+        "eventIndex": 0
+      }
+    },
+    {
+      "step": "unaccounted before return_stray",
+      "at": "2026-12-18T07:40:56.620Z",
+      "detail": {
+        "unaccounted": "30000000"
+      }
+    },
+    {
+      "step": "return_stray to the payer",
+      "at": "2026-12-18T07:41:01.018Z",
+      "tx": "f32b12a025d9684697e3ce56e22affa66de781c991d879754131a9329ac078b0",
+      "ledger": 6311201,
+      "detail": {
+        "amount": "30000000"
+      }
+    },
+    {
+      "step": "refund_paid (short payment)",
+      "at": "2026-12-18T07:41:05.425Z",
+      "tx": "9730ed99779e0702fd4d26d985432647543edf842076a1fb86b47fd2f9a354a4",
+      "ledger": 6311202,
+      "detail": {
+        "invoiceId": 2
+      }
+    },
+    {
+      "step": "read back after finishing",
+      "at": "2026-12-18T07:41:05.837Z",
+      "detail": {
+        "unbookedState": "Expired",
+        "shortPaidState": "Expired",
+        "shortPaidHeld": "0",
+        "unaccounted": "0"
+      }
     }
   ]
 }
