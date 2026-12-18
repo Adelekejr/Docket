@@ -20,9 +20,6 @@
   margin-top: 8px;
   max-width: 28ch;
 }
-.featureHead .label {
-  color: var(--teal);
-}
 .groups {
   max-width: 1180px;
   margin: 0 auto;

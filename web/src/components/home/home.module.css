@@ -206,9 +206,6 @@
   font-size: 13px;
   margin: 16px 0 8px;
 }
-.recRow .mono {
-  font-size: 14px;
-}
 .bar {
   height: 8px;
   border-radius: 4px;
@@ -354,10 +351,6 @@
   margin: clamp(64px, 9vw, 112px) auto 36px;
   max-width: 760px;
 }
-.secHead .label {
-  color: var(--teal);
-  margin-bottom: 14px;
-}
 .secHead h2 {
   font-size: clamp(32px, 3.6vw, 52px);
 }
@@ -418,12 +411,6 @@
   margin-top: 12px;
   font: 800 19px/1.1 var(--font-head);
   letter-spacing: -0.03em;
-}
-.cnode .mono {
-  display: block;
-  color: var(--on-ink-muted);
-  font-size: 12px;
-  margin-top: 6px;
 }
 .routes {
   position: absolute;
@@ -604,9 +591,6 @@
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
-.pr .mono {
-  font-size: 12.5px;
-}
 .tick {
   width: 20px;
   height: 20px;
@@ -662,11 +646,6 @@
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
   font-size: 14.5px;
-}
-.steps .mono {
-  color: var(--teal);
-  font-size: 12.5px;
-  padding-top: 2px;
 }
 .phoneWrap {
   display: grid;

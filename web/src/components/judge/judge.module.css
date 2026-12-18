@@ -60,14 +60,10 @@
 .item b {
   font-size: 15.5px;
 }
-.item .label {
-  color: var(--faint);
-}
 .itemOn {
   background: var(--ink);
   color: #fff;
 }
-.itemOn .label,
 .itemOn .itemMeta {
   color: var(--on-ink-muted);
 }
@@ -92,9 +88,6 @@
   font-size: clamp(26px, 3vw, 34px);
   letter-spacing: -0.035em;
   margin: 8px 0;
-}
-.head .label {
-  color: var(--teal);
 }
 .steps {
   list-style: none;

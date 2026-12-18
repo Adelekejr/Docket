@@ -103,11 +103,6 @@
   text-transform: uppercase;
   color: var(--on-ink-muted);
 }
-.row .mono {
-  color: #e4e4e7;
-  font-size: 12.5px;
-  text-align: right;
-}
 .ok {
   color: var(--teal-on-dark);
   font-size: 12.5px;

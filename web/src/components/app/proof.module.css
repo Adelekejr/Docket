@@ -53,12 +53,6 @@
   border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
-.cr .mono {
-  font-size: 11.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .ok,
 .bad {
   width: 16px;
