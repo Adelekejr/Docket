@@ -13,3 +13,10 @@ web/playwright-report/
 # Review clips are shared outside the repo.
 *.webm
 *.mp4
+
+# Keys and local keystores
+*.pem
+*.key
+*.p12
+.stellar/
+.vercel/
