@@ -46,7 +46,7 @@ export function spendable(account: AccountFigures, baseReserve: bigint, fee: big
   return left > 0n ? left : 0n;
 }
 
-export type AmountCheck = { ok: true; stroops: bigint } | { ok: false; reason: string };
+type AmountCheck = { ok: true; stroops: bigint } | { ok: false; reason: string };
 
 /** Accepts an amount above zero that is no more than what the account can spend. */
 export function checkAmount(input: string, available: bigint): AmountCheck {

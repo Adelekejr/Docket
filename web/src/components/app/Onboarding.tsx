@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { usePrivyWallet } from "@/lib/privyWallet";
 import { useSession } from "@/lib/session";
 import { shortKey } from "@/lib/format";
 import { buttonClass } from "../ui/button";
+import { PrivySignIn } from "../wallet/PrivySignIn";
+import { WalletButton } from "../wallet/WalletButton";
 import { ActionResult } from "./ActionResult";
 import { JudgeCard } from "./JudgeCard";
 import d from "./dash.module.css";
@@ -19,27 +22,38 @@ const WALLET_TEXT: Record<string, [string, string]> = {
   Error: ["Freighter reported an error.", "Try again."],
 };
 
-/** Shown until there is a merchant: Judge Mode (temporary key) or Freighter (your own account). */
+/** Shown until there is a merchant: Judge Mode (temporary key), or your own account through Freighter or an email or passkey wallet. */
 export function Onboarding() {
-  const { wallet, needsContract, action, connectFreighter, deployWithFreighter, useExistingContract } = useSession();
+  const { wallet, needsContract, action, connectFreighter, deployContract, useExistingContract } = useSession();
+  const privyAddress = usePrivyWallet()?.state.address ?? null;
   const [existing, setExisting] = useState("");
   const [walletLine, walletNext] = WALLET_TEXT[wallet.status]!;
+  const signedIn = Boolean(privyAddress) || wallet.status === "Connected";
   return (
     <div className={d.onb}>
       <JudgeCard />
       <section className={`${d.card} ${d.onbCard}`} aria-labelledby="freighter-title">
         <span className="label">Your own account</span>
-        <h2 id="freighter-title">Use Freighter</h2>
+        <h2 id="freighter-title">{privyAddress ? "Use your email or passkey wallet" : "Use Freighter"}</h2>
         <p className="muted">Sign with your own Testnet account. Docket deploys one contract for you, owned by that account.</p>
-        <div className="muted" role="status" style={{ marginTop: "auto" }}>
-          <p style={{ color: "var(--ink)", fontWeight: 600 }}>
-            {wallet.status === "Connected" && wallet.address ? `Connected as ${shortKey(wallet.address, 6, 6)}` : walletLine}
-          </p>
-          {walletNext ? <p>{walletNext}</p> : null}
-        </div>
-        {wallet.status === "Connected" && needsContract ? (
+        {privyAddress ? (
+          <div className="muted" style={{ marginTop: "auto" }}>
+            <p style={{ color: "var(--ink)", fontWeight: 600 }}>
+              Signed in as <WalletButton look="inline" />
+            </p>
+            <p>Email or passkey wallet, held through Privy. Open it to see the balance or fund it on Testnet.</p>
+          </div>
+        ) : (
+          <div className="muted" role="status" style={{ marginTop: "auto" }}>
+            <p style={{ color: "var(--ink)", fontWeight: 600 }}>
+              {wallet.status === "Connected" && wallet.address ? `Connected as ${shortKey(wallet.address, 6, 6)}` : walletLine}
+            </p>
+            {walletNext ? <p>{walletNext}</p> : null}
+          </div>
+        )}
+        {signedIn && needsContract ? (
           <>
-            <button type="button" className={buttonClass("ink")} onClick={() => void deployWithFreighter()} disabled={action?.status === "pending"}>
+            <button type="button" className={buttonClass("ink")} onClick={() => void deployContract()} disabled={action?.status === "pending"}>
               Deploy my Docket contract
             </button>
             <form
@@ -55,13 +69,14 @@ export function Onboarding() {
             </form>
             <ActionResult only={["deploy", "attach"]} />
           </>
-        ) : wallet.status === "NoWallet" ? (
+        ) : privyAddress ? null : wallet.status === "NoWallet" ? (
           <a className={buttonClass("line")} href="https://www.freighter.app/" target="_blank" rel="noreferrer">Get Freighter</a>
         ) : wallet.status !== "Connected" ? (
           <button type="button" className={buttonClass("ink")} onClick={connectFreighter} disabled={wallet.status === "Detecting" || wallet.status === "Signing"}>
             Connect Freighter
           </button>
         ) : null}
+        <PrivySignIn variant="line" />
       </section>
     </div>
   );

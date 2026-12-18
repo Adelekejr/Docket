@@ -14,8 +14,12 @@ import { StatusPill } from "@/components/ui/Pill";
 import { Qr } from "@/components/ui/Qr";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Notice, Skeleton } from "@/components/ui/States";
+import { PrivySignIn } from "@/components/wallet/PrivySignIn";
+import { PRIVY_TEXT } from "@/components/wallet/text";
+import { WalletButton } from "@/components/wallet/WalletButton";
 import { formatXlm, parseXlm, shortKey } from "@/lib/format";
 import { useMounted } from "@/lib/hooks";
+import { usePrivyWallet } from "@/lib/privyWallet";
 import { formatDateTime } from "@/lib/time";
 import { usePayData } from "./usePayData";
 import { usePayer } from "./usePayer";
@@ -35,9 +39,12 @@ export function PayPage({ contractId, invoiceId }: { contractId: string; invoice
         <Link href="/" aria-label="Docket home">
           <Wordmark id="pay-logo" />
         </Link>
-        <span className={styles.chip}>
-          <i aria-hidden="true" />
-          Stellar Testnet
+        <span className={styles.barEnd}>
+          <WalletButton look="pill" />
+          <span className={styles.chip}>
+            <i aria-hidden="true" />
+            Stellar Testnet
+          </span>
         </span>
       </header>
       {data.status === "loading" ? <Loading /> : null}
@@ -201,6 +208,8 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
   const lockedTo = invoice.payer;
   const testnetBlocked = lockedTo && testnetPayer !== lockedTo;
   const freighterBlocked = lockedTo && wallet.address && wallet.address !== lockedTo;
+  const privyAddress = usePrivyWallet()?.state.address ?? null;
+  const privyBlocked = lockedTo && privyAddress && privyAddress !== lockedTo;
 
   const testnetButton = (
     <PayButton
@@ -242,7 +251,7 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
           Enter an amount above 0 with at most 7 decimals.
         </p>
       ) : null}
-      {lockedTo && (testnetBlocked || freighterBlocked) ? (
+      {lockedTo && (testnetBlocked || freighterBlocked || privyBlocked) ? (
         <p className={styles.warn}>
           This invoice's payer is {shortKey(lockedTo, 6, 6)}. Only that wallet can pay the rest.
         </p>
@@ -267,6 +276,7 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
           <p className={styles.sub}>{walletHint(wallet.status, wallet.error, testnetPayer)}</p>
         </>
       )}
+      <PrivyPay payer={payer} amount={amount} busy={busy} blocked={Boolean(privyBlocked)} />
       {flow.status === "Confirmed" ? null : <FlowStatus payer={payer} />}
       <div className={styles.or}>
         <span className="label">Or send to the invoice address</span>
@@ -286,7 +296,56 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
   );
 }
 
-function PayButton({ label, variant, disabled, onClick }: { label: string; variant: "ink" | "teal"; disabled: boolean; onClick: () => void }) {
+/** Sign in with email or passkey, fund the new wallet on Testnet, then pay with it. Hidden without Privy. */
+function PrivyPay({ payer, amount, busy, blocked }: { payer: Payer; amount: bigint | null; busy: boolean; blocked: boolean }) {
+  const privy = usePrivyWallet();
+  if (!privy) return null;
+  const { state, balance, signer } = privy;
+  if (!state.address || !signer)
+    return (
+      <div className={styles.privy}>
+        <PrivySignIn variant="line" wide />
+        <p className={styles.sub}>Or get a Testnet wallet with your email or a passkey, held through Privy.</p>
+      </div>
+    );
+  const figures = balance.status === "ready" ? balance.figures : undefined;
+  const short = amount !== null && figures ? amount > figures.spendable : false;
+  const error = state.status === "Error" && payer.flow.status !== "Failed" ? state.error : null;
+  return (
+    <div className={styles.privy}>
+      {figures === null ? (
+        <button type="button" className={buttonClass("line", "wide")} disabled={state.status === "Funding"} onClick={() => void privy.fundWallet()}>
+          {state.status === "Funding" ? PRIVY_TEXT.Funding : "Fund on Testnet"}
+        </button>
+      ) : (
+        <PayButton
+          label="Pay with email or passkey wallet"
+          variant="line"
+          disabled={busy || amount === null || figures === undefined || short || blocked}
+          onClick={() => amount && void payer.payWithPrivy(signer, amount).finally(privy.refreshBalance)}
+        />
+      )}
+      <p className={styles.sub} role={error ? "alert" : undefined}>
+        {error
+          ? error
+          : figures === null
+            ? `Your wallet ${shortKey(state.address)} has no Testnet XLM yet. Fund it from Friendbot, then pay.`
+            : figures
+              ? `Your wallet ${shortKey(state.address)} can send ${formatXlm(figures.spendable)} XLM.${short ? " That is less than this amount." : ""}`
+              : balance.status === "error"
+                ? balance.error
+                : "Reading your wallet's Testnet balance…"}
+      </p>
+      {error ? (
+        <button type="button" className={buttonClass("line", "small")} onClick={privy.retry} style={{ justifySelf: "start", marginTop: 8 }}>
+          Try again
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function PayButton({ label, variant, disabled, onClick }: { label: string; variant: "ink" | "teal" | "line"; disabled: boolean; onClick: () => void }) {
   return (
     <button type="button" className={buttonClass(variant, "wide")} disabled={disabled} onClick={onClick}>
       {label}

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { shortKey } from "@/lib/format";
+import { usePrivyWallet } from "@/lib/privyWallet";
 import { useSession } from "@/lib/session";
 import { Wordmark } from "../ui/Logo";
+import { WalletButton } from "../wallet/WalletButton";
 import { KeeperStatus } from "./KeeperStatus";
 import s from "./app.module.css";
 
@@ -18,6 +20,7 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { merchant, keeper, signOut } = useSession();
+  const privySignedIn = Boolean(usePrivyWallet()?.state.address);
   const unmatched = keeper.strays.length;
   const active = (href: string) => (href === "/app" ? path === "/app" || path === "/app/new" : path.startsWith(href));
   return (
@@ -34,12 +37,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className={s.who}>
           <KeeperStatus />
+          {privySignedIn && merchant?.kind !== "privy" ? (
+            <span className="faint">Wallet <WalletButton look="inline" /></span>
+          ) : null}
           {merchant ? (
             <>
-              <span className="faint">Merchant <span className="mono" style={{ color: "var(--ink)" }}>{shortKey(merchant.publicKey)}</span></span>
+              {merchant.kind === "privy" ? (
+                <span className="faint">Merchant <WalletButton look="inline" /></span>
+              ) : (
+                <span className="faint">Merchant <span className="mono" style={{ color: "var(--ink)" }}>{shortKey(merchant.publicKey)}</span></span>
+              )}
               <span className="faint">Contract <span className="mono" style={{ color: "var(--ink)" }}>{shortKey(merchant.contractId)}</span></span>
               <button type="button" className={s.linkBtn} onClick={signOut}>
-                {merchant.kind === "judge" ? "End Judge Mode" : "Disconnect"}
+                {merchant.kind === "judge" ? "End Judge Mode" : merchant.kind === "privy" ? "Sign out" : "Disconnect"}
               </button>
             </>
           ) : null}
@@ -49,7 +59,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className={s.main}>
         <div className={s.mtop}>
           <Link href="/" aria-label="Docket home"><Wordmark id="top-mark" size={18} /></Link>
-          <span className={s.chip}><i aria-hidden="true" />Testnet</span>
+          <span className={s.mtopEnd}>
+            <WalletButton look="pill" />
+            <span className={s.chip}><i aria-hidden="true" />Testnet</span>
+          </span>
         </div>
         {children}
       </div>

@@ -138,6 +138,11 @@
 .tabbar {
   display: none;
 }
+.mtopEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .head {
   display: flex;
   justify-content: space-between;

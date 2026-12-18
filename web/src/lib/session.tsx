@@ -14,10 +14,11 @@ import { deployInstance } from "@docket/client/sandbox";
 import { keypairSigner, rpcServer, type Signer } from "@docket/client/tx";
 import { plainError } from "./errors";
 import { connectWallet, detectWallet, freighterSigner } from "./freighter";
+import { usePrivyWallet } from "./privyWallet";
 
-/** The merchant this dashboard acts for: a Judge Mode throwaway key or a Freighter account. */
+/** The merchant this dashboard acts for: a Judge Mode throwaway key, a Freighter account or an email or passkey wallet. */
 export interface Merchant {
-  kind: "judge" | "freighter";
+  kind: "judge" | "freighter" | "privy";
   publicKey: string;
   contractId: string;
   deployLedger: number;
@@ -50,7 +51,7 @@ interface Session {
   startJudge(): void;
   retryJudge(): void;
   connectFreighter(): void;
-  deployWithFreighter(): Promise<void>;
+  deployContract(): Promise<void>;
   useExistingContract(contractId: string): Promise<void>;
   signOut(): void;
   reload(): void;
@@ -64,6 +65,13 @@ const SessionContext = createContext<Session | null>(null);
 
 const JUDGE_KEY = "docket:judge:testnet";
 const merchantKey = (address: string) => `docket:merchant:testnet:${address}`;
+
+/** The merchant's own account: a signed-in email or passkey wallet first, else a connected Freighter. */
+interface Account {
+  kind: "freighter" | "privy";
+  address: string;
+  signer: Signer;
+}
 
 interface StoredJudge {
   secret: string;
@@ -114,6 +122,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const runner = useRef<KeeperRunner | null>(null);
   const judgeKey = useRef<Keypair | null>(null);
 
+  const privy = usePrivyWallet();
+  const privyAddress = privy?.state.address ?? null;
+  const privySigner = privy?.signer ?? null;
+  const account = useMemo<Account | null>(() => {
+    if (privyAddress && privySigner) return { kind: "privy", address: privyAddress, signer: privySigner };
+    if (wallet.status === "Connected" && wallet.address) return { kind: "freighter", address: wallet.address, signer: freighterSigner(wallet.address, walletDispatch) };
+    return null;
+  }, [privyAddress, privySigner, wallet.status, wallet.address]);
+
   const contract = useMemo(() => (merchant ? new DocketContract(TESTNET, merchant.contractId) : null), [merchant]);
 
   // Restore a Judge Mode session from this tab, or look for Freighter.
@@ -131,16 +148,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void detectWallet().then(walletDispatch);
   }, []);
 
-  // A connected Freighter account uses the contract it deployed or attached before, if any.
+  // The merchant's own account uses the contract it deployed or attached before, if any.
   useEffect(() => {
-    if (wallet.status !== "Connected" || !wallet.address || merchant?.kind === "judge") return;
-    if (merchant?.publicKey === wallet.address) return;
-    const saved = readJson<{ contractId: string; deployLedger: number }>(localStorage, merchantKey(wallet.address));
+    if (merchant?.kind === "judge") return;
+    if (merchant?.kind === "privy" && merchant.publicKey !== privyAddress) {
+      setMerchant(null);
+      setNeedsContract(false);
+      return;
+    }
+    if (!account || merchant?.publicKey === account.address) return;
+    const saved = readJson<{ contractId: string; deployLedger: number }>(localStorage, merchantKey(account.address));
     if (saved) {
-      setMerchant({ kind: "freighter", publicKey: wallet.address, ...saved, signer: freighterSigner(wallet.address, walletDispatch) });
+      setMerchant({ kind: account.kind, publicKey: account.address, ...saved, signer: account.signer });
       setNeedsContract(false);
     } else setNeedsContract(true);
-  }, [wallet.status, wallet.address, merchant]);
+  }, [account, privyAddress, merchant]);
 
   const refresh = useCallback(async () => {
     if (!contract) return;
@@ -190,42 +212,42 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const attach = useCallback((address: string, contractId: string, deployLedger: number) => {
-    localStorage.setItem(merchantKey(address), JSON.stringify({ contractId, deployLedger }));
+  const attach = useCallback((owner: Account, contractId: string, deployLedger: number) => {
+    localStorage.setItem(merchantKey(owner.address), JSON.stringify({ contractId, deployLedger }));
     setNeedsContract(false);
-    setMerchant({ kind: "freighter", publicKey: address, contractId, deployLedger, signer: freighterSigner(address, walletDispatch) });
+    setMerchant({ kind: owner.kind, publicKey: owner.address, contractId, deployLedger, signer: owner.signer });
   }, []);
 
-  const deployWithFreighter = useCallback(async () => {
-    if (!wallet.address) return;
+  const deployContract = useCallback(async () => {
+    if (!account) return;
     setAction({ key: "deploy", status: "pending" });
     try {
-      const deployed = await deployInstance(TESTNET, freighterSigner(wallet.address, walletDispatch));
-      attach(wallet.address, deployed.result, deployed.ledger);
+      const deployed = await deployInstance(TESTNET, account.signer);
+      attach(account, deployed.result, deployed.ledger);
       setAction({ key: "deploy", status: "done", hash: deployed.hash });
     } catch (failure) {
       setAction({ key: "deploy", status: "error", error: plainError(failure) });
-      void detectWallet().then(walletDispatch);
+      if (account.kind === "freighter") void detectWallet().then(walletDispatch);
     }
-  }, [wallet.address, attach]);
+  }, [account, attach]);
 
   const useExistingContract = useCallback(
     async (contractId: string) => {
-      if (!wallet.address) return;
+      if (!account) return;
       setAction({ key: "attach", status: "pending" });
       try {
         const info = await new DocketContract(TESTNET, contractId).info();
-        if (info.merchant !== wallet.address) throw new Error("That contract belongs to a different merchant account.");
+        if (info.merchant !== account.address) throw new Error("That contract belongs to a different merchant account.");
         if (!TESTNET.knownWasmHashes.includes(info.wasmHash)) throw new Error("That contract does not run a known Docket build.");
         // Without its deploy ledger the keeper starts from the oldest ledger RPC still keeps.
         const { oldestLedger } = await rpcServer(TESTNET).getHealth();
-        attach(wallet.address, contractId, oldestLedger);
+        attach(account, contractId, oldestLedger);
         setAction({ key: "attach", status: "done" });
       } catch (failure) {
         setAction({ key: "attach", status: "error", error: plainError(failure) });
       }
     },
-    [wallet.address, attach],
+    [account, attach],
   );
 
   const run = useCallback<Session["run"]>(
@@ -261,9 +283,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       void startJudge();
     },
     connectFreighter: () => void connectWallet().then(walletDispatch),
-    deployWithFreighter,
+    deployContract,
     useExistingContract,
     signOut: () => {
+      if (merchant?.kind === "privy") privy?.signOut();
       sessionStorage.removeItem(JUDGE_KEY);
       judgeKey.current = null;
       judgeDispatch({ type: "RESET" });

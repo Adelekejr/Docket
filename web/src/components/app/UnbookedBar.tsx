@@ -44,9 +44,9 @@ function BookingBar() {
           {keeper.error ?? (merchant?.kind === "judge" ? "Judge Mode books them automatically." : "Sent to invoice addresses. One signature books them all.")}
         </span>
       </span>
-      {merchant?.kind === "freighter" ? (
+      {merchant && merchant.kind !== "judge" ? (
         <button type="button" className={buttonClass("ink")} onClick={bookNow} disabled={booking}>
-          {booking ? "Check Freighter…" : `Book ${n} ${n === 1 ? "payment" : "payments"}`}
+          {booking ? (merchant.kind === "freighter" ? "Check Freighter…" : "Signing…") : `Book ${n} ${n === 1 ? "payment" : "payments"}`}
         </button>
       ) : null}
     </div>

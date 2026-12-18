@@ -61,6 +61,22 @@ export function usePayer(contract: DocketContract, invoiceId: bigint, onPaid: ()
     [submit],
   );
 
+  const payWithPrivy = useCallback(
+    async (signer: Signer, amount: bigint) => {
+      dispatch({ type: "PAY_WITH_PRIVY", amount });
+      const announced: Signer = {
+        publicKey: signer.publicKey,
+        async signTransaction(txXdr, passphrase) {
+          const signed = await signer.signTransaction(txXdr, passphrase);
+          dispatch({ type: "SIGNED" });
+          return signed;
+        },
+      };
+      await submit(announced, amount);
+    },
+    [submit],
+  );
+
   const payWithFreighter = useCallback(
     async (amount: bigint) => {
       if (!wallet.address) return;
@@ -82,6 +98,7 @@ export function usePayer(contract: DocketContract, invoiceId: bigint, onPaid: ()
     connect,
     payWithTestnet,
     payWithFreighter,
+    payWithPrivy,
     retry: () => dispatch({ type: "RETRY" }),
     reset: () => dispatch({ type: "RESET" }),
   };
