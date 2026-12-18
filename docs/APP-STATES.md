@@ -1,6 +1,6 @@
 # App state machines
 
-Three small state machines run in the browser: the Freighter wallet connection, Judge Mode, and the pay flow. Each is a pure reducer `(state, event) -> state` in `client/src/flows/`, with the side effects (extension calls, Friendbot, RPC) in the web app. Every row below is a test, and every `(state, event)` pair that is not in a table is rejected: the state stays the same object.
+Four small state machines run in the browser: the Freighter wallet connection, the email or passkey wallet (Privy), Judge Mode, and the pay flow. Each is a pure reducer `(state, event) -> state` in `client/src/flows/`, with the side effects (extension calls, Friendbot, RPC) in the web app. Every row below is a test, and every `(state, event)` pair that is not in a table is rejected: the state stays the same object.
 
 ## Wallet connection (Freighter)
 
@@ -32,6 +32,60 @@ The match is on the extension's API (`@stellar/freighter-api`), not its name.
 | Error | What failed, in plain words. | Try again. |
 
 On the pay page, NoWallet (always the case on a phone) shows Testnet 1-Click Pay first and a short Freighter note below it, with no disabled Freighter button.
+
+## Email or passkey wallet (Privy)
+
+Optional. It appears only when `NEXT_PUBLIC_PRIVY_APP_ID` is set, on `/app` and on the pay page. The person signs in with email or a passkey through Privy, and Privy holds a Stellar key for them (an embedded wallet). Docket never sees the key: it asks Privy to sign a transaction's hash, puts the signature on the transaction and checks it against the wallet's G address. Testnet only.
+
+| # | From | Event | To |
+|---|---|---|---|
+| 1 | SignedOut | SIGN_IN | SigningIn |
+| 2 | SigningIn | LOGGED_IN (address) | Ready |
+| 3 | SigningIn | NEEDS_WALLET | CreatingWallet |
+| 4 | CreatingWallet | WALLET_CREATED (address) | Ready |
+| 5 | SigningIn | CANCELLED | SignedOut |
+| 6 | SignedOut | RESTORED (address) | Ready |
+| 7 | Ready, Declined | FUND | Funding |
+| 8 | Funding | FUNDED | Ready |
+| 9 | Ready, Declined | SIGN_REQUESTED | Signing |
+| 10 | Signing | SIGNED | Ready |
+| 11 | Signing | DECLINED | Declined |
+| 12 | SigningIn, CreatingWallet, Funding, Signing | FAILED (message) | Error |
+| 13 | Error | RETRY | Ready if a wallet address is known, otherwise SignedOut |
+| 14 | any | SIGN_OUT | SignedOut |
+
+Any other pair is rejected and leaves the state unchanged.
+
+- The Stellar wallet is created only in row 3: after the person chose to sign in, and only when their Privy account has no wallet with chain type `stellar`. Opening a page never creates one.
+- Row 2 is the same person coming back: their existing Stellar wallet is used, so the same G address returns.
+- Row 6 is a Privy session left from an earlier visit that already has its Stellar wallet. A session with no Stellar wallet stays SignedOut until the person signs in (row 1, then 3).
+- Funding (rows 7 and 8) asks Friendbot for Testnet XLM. The balance is read from Horizon Testnet; it is data, not a state.
+- Signing covers every transaction the wallet signs: `pay`, merchant calls (deploy, create, book, withdraw, void, refunds) and the Withdraw payment.
+
+| State | Message | Next step |
+|---|---|---|
+| SignedOut | Sign in with email or passkey. | Sign in. |
+| SigningIn | Finish signing in in the Privy window. | Enter the code or use the passkey. |
+| CreatingWallet | Creating your Stellar wallet. | Wait. |
+| Ready | Signed in as `G…`, with the Testnet XLM balance. | Pay, or open the wallet. |
+| Funding | Getting free Testnet XLM from Friendbot. | Wait. |
+| Signing | Signing with your email or passkey wallet. | Wait. |
+| Declined | The signature was declined. Nothing was sent. | Try again. |
+| Error | What failed, in plain words. | Try again. |
+
+On the pay page a Ready wallet pays with the Pay button, through the same contract `pay` as Freighter (pay flow row 10). On `/app` a Ready wallet goes through the same onboarding as Freighter: deploy a Docket contract or use one it owns. A signed-in email or passkey wallet is used before a connected Freighter account.
+
+### Wallet panel and Withdraw
+
+The wallet panel opens from the signed-in G address (the dashboard side panel, the phone top bar at 900 px and below, and the pay page header). It shows the full G address with Copy, the Testnet XLM balance, Fund on Testnet, Withdraw and Sign out.
+
+Withdraw sends a classic Stellar payment of native XLM:
+
+- The destination must be a plain account address (`G…`) that `StrKey.isValidEd25519PublicKey` accepts. Contract (`C…`), muxed (`M…`), muxed contract (`W…`) and anything else is refused.
+- Spendable = native balance − minimum balance − selling liabilities − fee, never below 0. Minimum balance = (2 + subentry count + sponsoring − sponsored) × base reserve. The balance, liabilities and counts come from Horizon's account record, the base reserve from Horizon's latest ledger, and the fee from Horizon's fee stats (last ledger base fee). Nothing is hard-coded.
+- An amount above the spendable amount is blocked. A confirm step shows the full destination and the amount before anything is signed.
+- A destination account that does not exist on Testnet gets a plain message, and nothing is sent.
+- After sending, the panel links to the transaction on the explorer. No memo, no address book, no saved recipients.
 
 ## Judge Mode
 
@@ -67,8 +121,9 @@ Judge Mode makes a fresh Testnet keypair, funds it from Friendbot and deploys a 
 | 7 | Signing | DECLINED | Failed |
 | 8 | Failed | RETRY | Idle |
 | 9 | Confirmed | RESET | Idle |
+| 10 | Idle | PAY_WITH_PRIVY (amount) | Signing |
 
-Both buttons call the contract's `pay`. Testnet 1-Click Pay funds a fresh payer from Friendbot first (row 1, then 3); Freighter goes straight to signing. A confirmed payment shows its transaction hash and "Recorded by contract". `RESET` returns to Idle after a confirmed short payment, so the rest can be paid through the same invoice.
+Every pay button calls the contract's `pay`. Testnet 1-Click Pay funds a fresh payer from Friendbot first (row 1, then 3); Freighter and the email or passkey wallet go straight to signing (rows 2 and 10). Funding the email or passkey wallet is its own step in that wallet's state machine, before paying. A confirmed payment shows its transaction hash and "Recorded by contract". `RESET` returns to Idle after a confirmed short payment, so the rest can be paid through the same invoice.
 
 | State | Message | Next step |
 |---|---|---|
