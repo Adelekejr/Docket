@@ -26,7 +26,7 @@ import { usePayer } from "./usePayer";
 import styles from "./pay.module.css";
 
 const OTHER_WALLETS =
-  "You can also send to this address from another wallet or exchange that supports it. Sending to this kind of address needs Freighter 5.52 or newer. Many wallets cannot do it yet. The merchant then has to book it.";
+  "You can also send to this address from another wallet or exchange that supports it. Sending to this kind of address needs Freighter (now called Varial), a desktop browser extension, 5.52 or newer. Many wallets cannot do it yet. The merchant then has to book it.";
 
 export function PayPage({ contractId, invoiceId }: { contractId: string; invoiceId: string }) {
   const id = BigInt(invoiceId);
@@ -353,7 +353,7 @@ function PayButton({ label, variant, disabled, onClick }: { label: string; varia
   );
 }
 
-const NO_FREIGHTER = "Freighter was not found in this browser. To pay from your own wallet, open this link on a computer with the Freighter extension.";
+const NO_FREIGHTER = "No Freighter (now Varial) browser extension found. It works in desktop Chrome, Brave, Edge and Firefox. On a phone, use Judge Mode or the email wallet.";
 
 function walletLabel(status: Payer["wallet"]["status"]): string {
   if (status === "Detecting") return "Looking for Freighter…";

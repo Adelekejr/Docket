@@ -4,6 +4,8 @@ Five small state machines run in the browser: the Freighter wallet connection, t
 
 ## Wallet connection (Freighter)
 
+Freighter (now called Varial) is a desktop browser extension.
+
 | # | From | Event | To |
 |---|---|---|---|
 | 1 | Detecting, NoWallet, Locked, WrongNetwork, Connected, Declined, Error | NO_EXTENSION | NoWallet |
@@ -23,7 +25,7 @@ The match is on the extension's API (`@stellar/freighter-api`), not its name.
 | State | Message | Next step |
 |---|---|---|
 | Detecting | Looking for Freighter | none (skeleton) |
-| NoWallet | Freighter is not installed in this browser. | Install Freighter, or use Testnet 1-Click Pay. |
+| NoWallet | No Freighter (now Varial) browser extension found. It works in desktop Chrome, Brave, Edge and Firefox. On a phone, use Judge Mode or the email wallet. | On `/app`: two links, the extension for Chrome, Brave and Edge (Chrome Web Store) and for Firefox (Firefox Add-ons), both in a new tab. On the pay page: Testnet 1-Click Pay. |
 | Locked | Freighter is locked or has not allowed this site yet. | Open Freighter, unlock it, then Connect. |
 | WrongNetwork | Freighter is on another network. Docket runs on Testnet only. | Switch Freighter to Testnet, then try again. |
 | Connected | Connected as `G…` | Pay or sign. |
@@ -31,7 +33,7 @@ The match is on the extension's API (`@stellar/freighter-api`), not its name.
 | Declined | You declined the signature. Nothing was sent. | Try again. |
 | Error | What failed, in plain words. | Try again. |
 
-On the pay page, NoWallet (always the case on a phone) shows Testnet 1-Click Pay first and a short Freighter note below it, with no disabled Freighter button.
+On the pay page, NoWallet (always the case on a phone) shows Testnet 1-Click Pay first and the NoWallet message below it, with no disabled Freighter button. Phones are not detected by user agent; the message covers both cases.
 
 ## Email or passkey wallet (Privy)
 

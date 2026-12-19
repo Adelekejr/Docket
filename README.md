@@ -28,7 +28,7 @@ Freelancers, studios and small businesses that bill in crypto on Stellar.
 
 - **Judge Mode** (nothing to install): open [/app](https://docket-alpha-one.vercel.app/app) or [/judge](https://docket-alpha-one.vercel.app/judge) and press *Start Judge Mode*. Docket makes a temporary Testnet wallet in your tab, funds it from Friendbot and deploys your own Docket contract. The wallet disappears when you close the tab.
 - **Judge Walkthrough** ([/judge](https://docket-alpha-one.vercel.app/judge)): one click per scenario, live on Testnet: exact payment, accidental short payment, overpay then surplus refund, payment to the W address (booked by the keeper), stray deposit. Every step shows its transaction hash. The Expired path takes 72 hours, so it is shown from real transactions recorded earlier.
-- **Freighter**: connect Freighter on Testnet in [/app](https://docket-alpha-one.vercel.app/app), deploy your own contract (one signature), create invoices, and pay them from the pay page.
+- **Freighter (now called Varial)**, a desktop browser extension for Chrome, Brave, Edge and Firefox: connect it on Testnet in [/app](https://docket-alpha-one.vercel.app/app), deploy your own contract (one signature), create invoices, and pay them from the pay page.
 - **Proof** ([/proof](https://docket-alpha-one.vercel.app/proof)): every real Testnet transaction this project made, and a live Payment Proof Inspector on a real W-address payment.
 - **Email wallet** (optional): on [/app](https://docket-alpha-one.vercel.app/app) or a pay page, press *Sign in with email or passkey* and sign in with your email (passkey sign-in has not been verified). You get a Testnet wallet held through Privy. Fund it on Testnet, then deploy a contract or pay an invoice with it. The wallet panel (open it from your address) shows the balance and can Withdraw Testnet XLM to a `G…` address.
 
@@ -38,7 +38,7 @@ Freelancers, studios and small businesses that bill in crypto on Stellar.
 
 **Two ways to pay**, always labelled:
 
-1. **Recorded by contract.** On Docket's pay page (Freighter, or the Testnet 1-Click payer) the payer signs `pay(invoice_id, payer, amount)`. The contract moves the tokens itself and records the payment in the same transaction.
+1. **Recorded by contract.** On Docket's pay page (Freighter, now called Varial, a desktop browser extension; or the Testnet 1-Click payer) the payer signs `pay(invoice_id, payer, amount)`. The contract moves the tokens itself and records the payment in the same transaction.
 2. **Booked by merchant.** Anyone can send to the W address with the token's `transfer`, from a wallet or exchange that supports it. Sending to this kind of address needs Freighter 5.52 or newer; many wallets cannot do it yet. The contract is not called on such a deposit. The merchant's dashboard (the keeper) sees the transfer event, shows it as **Received on-chain (unbooked)**, and books it with a merchant-signed `book` call.
 
 **States.** Open, Partially paid, Paid, Overpaid, Settled, Voided, Expired, with 23 allowed transitions written in `docs/STATE-MACHINE.md` and enforced by a pure state machine in the contract. One invoice has one amount and one payer wallet. *Partially paid* is a safety net for an accidental short payment, not a feature: the rest can be paid through the same invoice, or the merchant sends a new one. An overpayment's surplus goes back to the payer with `refund_surplus`. An unpaid invoice can expire 72 hours after its due date.
@@ -67,7 +67,8 @@ Freelancers, studios and small businesses that bill in crypto on Stellar.
   They come from soroban-sdk itself, so we cannot upgrade them without a new soroban-sdk release.
 - Client name and note are stored on-chain, so anyone can read them. The create-invoice form says so. Do not put private details in them.
 - One payer wallet per invoice, one token (native XLM) per contract.
-- Few wallets can send to W addresses yet. Freighter 5.52 or newer can, according to its release notes; we have not tested sending to a W address from Freighter itself.
+- Few wallets can send to W addresses yet. Freighter (now called Varial, a desktop browser extension) 5.52 or newer can, according to its release notes; we have not tested sending to a W address from Freighter itself.
+- Freighter signing was tested with the extension built from source (5.54.0), before the Freighter to Varial rename; it has not been re-tested with the current store version.
 - **The keeper only sees the last ~7 days.** It reads events from Testnet RPC, which keeps about 7 days of history. If the dashboard was closed for longer, the keeper starts at the oldest ledger RPC still keeps, carries on, and shows a warning that older payments could not be scanned. A W-address payment that was not booked within that window can no longer be found by the keeper, so the merchant should open the dashboard at least once a week. "Rescan history" on the Deposits tab rebuilds the Unmatched deposits list, but only as far back as the same window. `pay` payments are recorded by the contract and are not affected.
 - A payment sent on time to a W address can still land in Unmatched deposits if the keeper does not book it before someone calls `expire` (possible once `due_date + 72h` has passed). The merchant can then return it with `return_stray`. This follows from the trust model.
 - **Email or passkey wallets are held through Privy, a third party.** The key lives with Privy; Docket never sees it. The option is optional and Testnet only, and Freighter, Judge Mode and Testnet 1-Click Pay work without it. Withdraw sends Testnet XLM to a plain `G…` address only.
@@ -78,7 +79,7 @@ Freelancers, studios and small businesses that bill in crypto on Stellar.
 
 - The homepage animations are illustrations with example data, labelled "Example data". The app itself only shows chain data.
 - The Expired path in the walkthrough is shown from recorded transactions, not run live (72 hours). It was seeded on 15 Dec 2026 and finished on 18 Dec 2026 on the demo contract: both invoices expired, booking the on-time deposit was rejected, the deposit went back with `return_stray` and the short payment with `refund_paid`. Every hash is on `/judge` and `/proof` and in `deployments/aging.json`.
-- Freighter signing was tested in an automated browser with the extension built from its public source (5.54.0), not the store build.
+- Freighter (now called Varial, a desktop browser extension) signing was tested in an automated browser, not by hand; see Known limits.
 - Stellar Registry publish: not done.
 - Email sign-in was tested by hand on the deployed site on 18 Dec 2026: signing in, funding the wallet on Testnet, paying an invoice, Withdraw, and reopening the contract. Passkey sign-in has not been verified.
 
@@ -103,6 +104,10 @@ npm run demo
 ```
 
 Then open http://localhost:3000. The app talks to Stellar Testnet (RPC, Horizon, Friendbot) straight from the browser. There is no server of ours and no database.
+
+- **To show the email option**, set `NEXT_PUBLIC_PRIVY_APP_ID` before building: copy `.env.example` to `web/.env.local` (or export the variable), then run `npm run demo`. A restart alone is not enough, because Next.js reads `NEXT_PUBLIC_*` values at build time.
+- **`npm run smoke` needs Playwright's Chromium.** Run `npx playwright install chromium` once.
+- **`npm run smoke` needs the app already running.** Run `npm run demo` in one terminal and `npm run smoke` in a second.
 
 Environment variables (all optional, all public; see `.env.example`). No secrets are needed to run the app.
 
