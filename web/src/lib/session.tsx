@@ -15,8 +15,10 @@ import { deployInstance } from "@docket/client/sandbox";
 import { keypairSigner, rpcServer, type Signer } from "@docket/client/tx";
 import { plainError } from "./errors";
 import { connectWallet, detectWallet, freighterSigner } from "./freighter";
+import { fundOnTestnet } from "./fundAccount";
 import { forgetContract, lookUpContract, readSaved, saveContract } from "./merchantStore";
 import { usePrivyWallet } from "./privyContext";
+import { useWalletWatch } from "./walletWatch";
 
 /** The merchant this dashboard acts for: a Judge Mode throwaway key, a Freighter account or an email or passkey wallet. */
 export interface Merchant {
@@ -54,6 +56,8 @@ interface Session {
   startJudge(): void;
   retryJudge(): void;
   connectFreighter(): void;
+  /** Funds the connected Freighter account from Friendbot; null when the account is not a Freighter one. */
+  fundFreighter: (() => void) | null;
   deployContract(): Promise<void>;
   useExistingContract(contractId: string): Promise<void>;
   chooseOtherContract(): void;
@@ -151,6 +155,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     void detectWallet().then(walletDispatch);
   }, []);
+
+  useWalletWatch(wallet.status, detectWallet, walletDispatch);
 
   // The merchant's own account uses the contract it deployed or attached before, if any.
   useEffect(() => {
@@ -269,6 +275,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [account, attach]);
 
+  const fundFreighter = useCallback(async (address: string) => {
+    setAction({ key: "fund", status: "pending" });
+    try {
+      await fundOnTestnet(address);
+      setAction({ key: "fund", status: "done" });
+    } catch (failure) {
+      setAction({ key: "fund", status: "error", error: plainError(failure) });
+    }
+  }, []);
+
   const useExistingContract = useCallback(
     async (contractId: string) => {
       if (!account) return;
@@ -322,6 +338,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       void startJudge();
     },
     connectFreighter: () => void connectWallet().then(walletDispatch),
+    fundFreighter: account?.kind === "freighter" ? () => void fundFreighter(account.address) : null,
     deployContract,
     useExistingContract,
     chooseOtherContract: () => {

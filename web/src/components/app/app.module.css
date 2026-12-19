@@ -158,7 +158,7 @@
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: 1fr;
-    padding: 10px 10px calc(96px + env(safe-area-inset-bottom));
+    padding: 10px 10px calc(128px + env(safe-area-inset-bottom));
     gap: 12px;
   }
   .side {

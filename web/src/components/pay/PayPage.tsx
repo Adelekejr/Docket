@@ -17,6 +17,7 @@ import { Notice, Skeleton } from "@/components/ui/States";
 import { PrivySignIn } from "@/components/wallet/PrivySignIn";
 import { PRIVY_TEXT } from "@/components/wallet/text";
 import { WalletButton } from "@/components/wallet/WalletButton";
+import { NO_TESTNET_XLM } from "@/lib/errors";
 import { formatXlm, parseXlm, shortKey } from "@/lib/format";
 import { useMounted } from "@/lib/hooks";
 import { usePrivyWallet } from "@/lib/privyContext";
@@ -208,9 +209,21 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
   const lockedTo = invoice.payer;
   const testnetBlocked = lockedTo && testnetPayer !== lockedTo;
   const freighterBlocked = lockedTo && wallet.address && wallet.address !== lockedTo;
-  const privyAddress = usePrivyWallet()?.state.address ?? null;
-  const privyBlocked = lockedTo && privyAddress && privyAddress !== lockedTo;
 
+  const privy = usePrivyWallet();
+  const freighterOn = wallet.status === "Connected" || wallet.status === "Signing" || wallet.status === "Declined";
+  const privyAddress = privy?.state.address ?? null;
+  const privyBlocked = lockedTo && privyAddress && privyAddress !== lockedTo;
+  const privyOn = Boolean(privyAddress && privy?.signer);
+  const freighterButton = (variant: "ink" | "line") => (
+    <PayButton
+      label={freighterOn ? "Pay with Freighter" : walletLabel(wallet.status)}
+      variant={variant}
+      disabled={busy || amount === null || Boolean(freighterBlocked) || wallet.status === "WrongNetwork" || wallet.status === "Detecting"}
+      onClick={() => (wallet.address ? amount && void payer.payWithFreighter(amount) : void payer.connect())}
+    />
+  );
+  const privyPay = (main: boolean) => <PrivyPay payer={payer} amount={amount} busy={busy} blocked={Boolean(privyBlocked)} main={main} />;
   const testnetButton = (
     <PayButton
       label="Testnet 1-Click Pay"
@@ -219,6 +232,23 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
       onClick={() => amount && void payer.payWithTestnet(amount)}
     />
   );
+  /** The order used when no wallet is detected: the Freighter button (or the NoWallet note) with Testnet 1-Click Pay. */
+  const walletBlock = (variant: "ink" | "line") =>
+    wallet.status === "NoWallet" ? (
+      <>
+        <div style={{ display: "grid", gap: 10, marginTop: 16 }}>{testnetButton}</div>
+        <p className={styles.sub}>{walletHint("Connected", null, testnetPayer)}</p>
+        <p className={styles.sub}>{NO_FREIGHTER}</p>
+      </>
+    ) : (
+      <>
+        <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
+          {freighterButton(variant)}
+          {testnetButton}
+        </div>
+        <p className={styles.sub}>{walletHint(wallet.status, wallet.error, testnetPayer)}</p>
+      </>
+    );
   return (
     <>
       <div className={styles.top}>
@@ -256,27 +286,26 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
           This invoice's payer is {shortKey(lockedTo, 6, 6)}. Only that wallet can pay the rest.
         </p>
       ) : null}
-      {wallet.status === "NoWallet" ? (
+      {freighterOn ? (
         <>
-          <div style={{ display: "grid", gap: 10, marginTop: 16 }}>{testnetButton}</div>
-          <p className={styles.sub}>{walletHint("Connected", null, testnetPayer)}</p>
-          <p className={styles.sub}>{NO_FREIGHTER}</p>
+          <div style={{ display: "grid", gap: 10, marginTop: 16 }}>{freighterButton("ink")}</div>
+          <span className={`label ${styles.others}`}>Other ways to pay</span>
+          <div style={{ display: "grid", gap: 10, marginTop: 10 }}>{testnetButton}</div>
+          <p className={styles.sub}>{walletHint(wallet.status, wallet.error, testnetPayer)}</p>
+          {privyPay(false)}
+        </>
+      ) : privyOn ? (
+        <>
+          {privyPay(true)}
+          <span className={`label ${styles.others}`}>Other ways to pay</span>
+          {walletBlock("line")}
         </>
       ) : (
         <>
-          <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
-            <PayButton
-              label={wallet.status === "Connected" || wallet.status === "Signing" || wallet.status === "Declined" ? "Pay with Freighter" : walletLabel(wallet.status)}
-              variant="ink"
-              disabled={busy || amount === null || Boolean(freighterBlocked) || wallet.status === "WrongNetwork" || wallet.status === "Detecting"}
-              onClick={() => (wallet.address ? amount && void payer.payWithFreighter(amount) : void payer.connect())}
-            />
-            {testnetButton}
-          </div>
-          <p className={styles.sub}>{walletHint(wallet.status, wallet.error, testnetPayer)}</p>
+          {walletBlock("ink")}
+          {privyPay(false)}
         </>
       )}
-      <PrivyPay payer={payer} amount={amount} busy={busy} blocked={Boolean(privyBlocked)} />
       {flow.status === "Confirmed" ? null : <FlowStatus payer={payer} />}
       <div className={styles.or}>
         <span className="label">Or send to the invoice address</span>
@@ -297,7 +326,7 @@ function CanPay({ invoice, contractId, payer }: { invoice: Invoice; contractId: 
 }
 
 /** Sign in with email or passkey, fund the new wallet on Testnet, then pay with it. Hidden without Privy. */
-function PrivyPay({ payer, amount, busy, blocked }: { payer: Payer; amount: bigint | null; busy: boolean; blocked: boolean }) {
+function PrivyPay({ payer, amount, busy, blocked, main }: { payer: Payer; amount: bigint | null; busy: boolean; blocked: boolean; main: boolean }) {
   const privy = usePrivyWallet();
   if (!privy) return null;
   const { state, balance, signer } = privy;
@@ -314,13 +343,13 @@ function PrivyPay({ payer, amount, busy, blocked }: { payer: Payer; amount: bigi
   return (
     <div className={styles.privy}>
       {figures === null ? (
-        <button type="button" className={buttonClass("line", "wide")} disabled={state.status === "Funding"} onClick={() => void privy.fundWallet()}>
+        <button type="button" className={buttonClass(main ? "ink" : "line", "wide")} disabled={state.status === "Funding"} onClick={() => void privy.fundWallet()}>
           {state.status === "Funding" ? PRIVY_TEXT.Funding : "Fund on Testnet"}
         </button>
       ) : (
         <PayButton
           label="Pay with email or passkey wallet"
-          variant="line"
+          variant={main ? "ink" : "line"}
           disabled={busy || amount === null || figures === undefined || short || blocked}
           onClick={() => amount && void payer.payWithPrivy(signer, amount).finally(privy.refreshBalance)}
         />
@@ -391,15 +420,25 @@ function FlowStatus({ payer }: { payer: Payer }) {
         </button>
       </div>
     );
-  if (flow.status === "Failed")
+  if (flow.status === "Failed") {
+    const canFund = flow.error === NO_TESTNET_XLM && payer.wallet.address !== null;
+    const { funding } = payer;
     return (
       <div className={`${styles.status} ${styles.statusBad}`} role="alert">
-        <span style={{ flex: 1 }}>{flow.error}</span>
+        <span style={{ flex: 1 }}>
+          {canFund && funding?.status === "pending" ? "Getting free Testnet XLM from Friendbot…" : canFund && funding?.status === "error" ? funding.error : flow.error}
+        </span>
+        {canFund ? (
+          <button type="button" className={buttonClass("line", "small")} disabled={funding?.status === "pending"} onClick={() => void payer.fundFreighter()}>
+            Fund on Testnet
+          </button>
+        ) : null}
         <button type="button" className={buttonClass("line", "small")} onClick={payer.retry}>
           Try again
         </button>
       </div>
     );
+  }
   return (
     <div className={styles.status} role="status">
       <span className={styles.spin} aria-hidden="true" />

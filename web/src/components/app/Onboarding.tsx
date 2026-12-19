@@ -35,7 +35,7 @@ export function Onboarding() {
       <section className={`${d.card} ${d.onbCard}`} aria-labelledby="freighter-title">
         <span className="label">Your own account</span>
         <h2 id="freighter-title">{privyAddress ? "Use your email or passkey wallet" : "Use Freighter"}</h2>
-        <p className="muted">Sign with your own Testnet account. Docket deploys one contract for you, owned by that account.{privyAddress ? "" : " Freighter (now called Varial) is a desktop browser extension."}</p>
+        <p className="muted">Sign with your own Testnet account. Docket deploys one contract for you, owned by that account.</p>
         {privyAddress ? (
           <div className="muted" style={{ marginTop: "auto" }}>
             <p style={{ color: "var(--ink)", fontWeight: 600 }}>
@@ -70,15 +70,15 @@ export function Onboarding() {
               <input id="existing" className={`${d.input} ${d.inputMono}`} placeholder="Or paste your contract ID (C…)" value={existing} onChange={(e) => setExisting(e.target.value)} />
               <button type="submit" className={buttonClass("soft")} disabled={!existing.trim()}>Use</button>
             </form>
-            <ActionResult only={["deploy", "attach"]} />
+            <ActionResult only={["deploy", "attach", "fund"]} />
           </>
         ) : privyAddress ? null : wallet.status === "NoWallet" ? (
           <div style={{ display: "grid", gap: 8 }}>
-            <a className={buttonClass("line")} href="https://chromewebstore.google.com/detail/freighter/bcacfldlkkdogcmkkibnjlakofdplcbk" target="_blank" rel="noopener noreferrer">
-              Get the extension (Chrome, Brave, Edge)
+            <a className={`${buttonClass("line")} ${d.wrapBtn}`} href="https://chromewebstore.google.com/detail/freighter/bcacfldlkkdogcmkkibnjlakofdplcbk" target="_blank" rel="noopener noreferrer">
+              Chrome, Brave or Edge extension
             </a>
-            <a className={buttonClass("line")} href="https://addons.mozilla.org/en-US/firefox/addon/freighter/" target="_blank" rel="noopener noreferrer">
-              Get the extension (Firefox)
+            <a className={`${buttonClass("line")} ${d.wrapBtn}`} href="https://addons.mozilla.org/en-US/firefox/addon/freighter/" target="_blank" rel="noopener noreferrer">
+              Firefox extension
             </a>
           </div>
         ) : wallet.status !== "Connected" ? (

@@ -68,7 +68,7 @@ Freelancers, studios and small businesses that bill in crypto on Stellar.
 - Client name and note are stored on-chain, so anyone can read them. The create-invoice form says so. Do not put private details in them.
 - One payer wallet per invoice, one token (native XLM) per contract.
 - Few wallets can send to W addresses yet. Freighter (now called Varial, a desktop browser extension) 5.52 or newer can, according to its release notes; we have not tested sending to a W address from Freighter itself.
-- Freighter signing was tested with the extension built from source (5.54.0), before the Freighter to Varial rename; it has not been re-tested with the current store version.
+- Freighter signing was tested with the extension built from source (5.54.0), before the Freighter to Varial rename; Freighter (now Varial) was tested by hand on the deployed site on 19 Dec 2026 with the current store version: connecting, funding on Testnet, deploying a contract, declining a signature, and paying an invoice from a second account (transaction 671a037fa44e4bdd3d6f1b8259eeaa56bd14305f14fba0be0f93bfbce18ef41f).
 - **The keeper only sees the last ~7 days.** It reads events from Testnet RPC, which keeps about 7 days of history. If the dashboard was closed for longer, the keeper starts at the oldest ledger RPC still keeps, carries on, and shows a warning that older payments could not be scanned. A W-address payment that was not booked within that window can no longer be found by the keeper, so the merchant should open the dashboard at least once a week. "Rescan history" on the Deposits tab rebuilds the Unmatched deposits list, but only as far back as the same window. `pay` payments are recorded by the contract and are not affected.
 - A payment sent on time to a W address can still land in Unmatched deposits if the keeper does not book it before someone calls `expire` (possible once `due_date + 72h` has passed). The merchant can then return it with `return_stray`. This follows from the trust model.
 - **Email or passkey wallets are held through Privy, a third party.** The key lives with Privy; Docket never sees it. The option is optional and Testnet only, and Freighter, Judge Mode and Testnet 1-Click Pay work without it. Withdraw sends Testnet XLM to a plain `G…` address only.
@@ -79,7 +79,7 @@ Freelancers, studios and small businesses that bill in crypto on Stellar.
 
 - The homepage animations are illustrations with example data, labelled "Example data". The app itself only shows chain data.
 - The Expired path in the walkthrough is shown from recorded transactions, not run live (72 hours). It was seeded on 15 Dec 2026 and finished on 18 Dec 2026 on the demo contract: both invoices expired, booking the on-time deposit was rejected, the deposit went back with `return_stray` and the short payment with `refund_paid`. Every hash is on `/judge` and `/proof` and in `deployments/aging.json`.
-- Freighter (now called Varial, a desktop browser extension) signing was tested in an automated browser, not by hand; see Known limits.
+- Freighter (now called Varial, a desktop browser extension) signing was tested in an automated browser and, on 19 Dec 2026, by hand with the store version; see Known limits.
 - Stellar Registry publish: not done.
 - Email sign-in was tested by hand on the deployed site on 18 Dec 2026: signing in, funding the wallet on Testnet, paying an invoice, Withdraw, and reopening the contract. Passkey sign-in has not been verified.
 

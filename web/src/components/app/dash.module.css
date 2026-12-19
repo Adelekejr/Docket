@@ -398,6 +398,12 @@ button.tr:hover {
   outline: none;
   box-shadow: inset 0 0 0 1.5px var(--teal);
 }
+.onbCard .wrapBtn {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  padding-block: 10px;
+}
 .inputMono {
   font-family: var(--font-mono);
   font-size: 13px;

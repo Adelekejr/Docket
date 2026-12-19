@@ -188,6 +188,10 @@
   justify-items: stretch;
   margin-top: 10px;
 }
+.others {
+  display: block;
+  margin-top: 20px;
+}
 .or {
   margin: 24px 0 12px;
   padding-top: 20px;

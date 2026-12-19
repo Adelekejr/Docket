@@ -20,12 +20,14 @@ Freighter (now called Varial) is a desktop browser extension.
 
 `Detecting` is the start state while the page asks the extension what it can do. It is an addition to the brief's list (NoWallet, Locked, WrongNetwork, Connected, Signing, Declined, Error) so the page never shows "not installed" before it has checked. A check (rows 1 to 4) is never accepted while `Signing`, so a background re-check cannot hide an open signing prompt.
 
+**Late extension.** A freshly opened tab can ask before the extension is ready and get NO_EXTENSION. So while the state is NoWallet, `/app` and the pay page check again every 500 ms for up to 6 seconds, and again whenever the window gets focus or the tab becomes visible. They stop at the first answer that is not NO_EXTENSION (for example READY, row 4), and the timers are cleared when the page closes. No re-check runs outside NoWallet, so never while `Signing`. No reload is needed.
+
 The match is on the extension's API (`@stellar/freighter-api`), not its name.
 
 | State | Message | Next step |
 |---|---|---|
 | Detecting | Looking for Freighter | none (skeleton) |
-| NoWallet | No Freighter (now Varial) browser extension found. It works in desktop Chrome, Brave, Edge and Firefox. On a phone, use Judge Mode or the email wallet. | On `/app`: two links, the extension for Chrome, Brave and Edge (Chrome Web Store) and for Firefox (Firefox Add-ons), both in a new tab. On the pay page: Testnet 1-Click Pay. |
+| NoWallet | No Freighter (now Varial) browser extension found. It works in desktop Chrome, Brave, Edge and Firefox. On a phone, use Judge Mode or the email wallet. | On `/app`: two links, "Chrome, Brave or Edge extension" (Chrome Web Store) and "Firefox extension" (Firefox Add-ons), both in a new tab; their labels wrap on narrow screens. On the pay page: Testnet 1-Click Pay. |
 | Locked | Freighter is locked or has not allowed this site yet. | Open Freighter, unlock it, then Connect. |
 | WrongNetwork | Freighter is on another network. Docket runs on Testnet only. | Switch Freighter to Testnet, then try again. |
 | Connected | Connected as `G…` | Pay or sign. |
@@ -34,6 +36,8 @@ The match is on the extension's API (`@stellar/freighter-api`), not its name.
 | Error | What failed, in plain words. | Try again. |
 
 On the pay page, NoWallet (always the case on a phone) shows Testnet 1-Click Pay first and the NoWallet message below it, with no disabled Freighter button. Phones are not detected by user agent; the message covers both cases.
+
+**Account not on Testnet yet.** A connected Freighter account that Testnet does not know ("Account not found") shows "This account has no Testnet XLM yet. Fund it with Friendbot." instead of the raw error, with a **Fund on Testnet** button. The button makes the same Friendbot call as the email wallet's Fund on Testnet, then reads the account again. On `/app` the result shows in place of the failed action ("Done." once the account exists, then Deploy again); on the pay page the failed payment returns to Idle, so Pay with Freighter can be pressed again. Testnet only.
 
 ## Email or passkey wallet (Privy)
 
@@ -156,6 +160,8 @@ Judge Mode makes a fresh Testnet keypair, funds it from Friendbot and deploys a 
 | 10 | Idle | PAY_WITH_PRIVY (amount) | Signing |
 
 Every pay button calls the contract's `pay`. Testnet 1-Click Pay funds a fresh payer from Friendbot first (row 1, then 3); Freighter and the email or passkey wallet go straight to signing (rows 2 and 10). Funding the email or passkey wallet is its own step in that wallet's state machine, before paying. A confirmed payment shows its transaction hash and "Recorded by contract". `RESET` returns to Idle after a confirmed short payment, so the rest can be paid through the same invoice.
+
+**Order of the pay buttons.** When a wallet is detected (Freighter connected, or an email or passkey wallet signed in), that wallet's pay button comes first as the main button, and Testnet 1-Click Pay and the other ways follow under a small "Other ways to pay" label. If both are present, Freighter comes first. When no wallet is detected, the order stays as it was: the Freighter button (or the NoWallet note) with Testnet 1-Click Pay, then the email wallet sign-in. Nothing is hidden.
 
 | State | Message | Next step |
 |---|---|---|

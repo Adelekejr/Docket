@@ -8,18 +8,23 @@ import { UserDeclined } from "@docket/client/keeper/runner";
 import type { Signer } from "@docket/client/tx";
 import { plainError } from "@/lib/errors";
 import { connectWallet, detectWallet, freighterSigner } from "@/lib/freighter";
+import { fundOnTestnet } from "@/lib/fundAccount";
 import { storedPayer, tabPayer } from "@/lib/payer";
+import { useWalletWatch } from "@/lib/walletWatch";
 
 /** Wallet connection, the tab's Testnet payer and the pay flow, for one invoice. */
 export function usePayer(contract: DocketContract, invoiceId: bigint, onPaid: () => void) {
   const [wallet, walletDispatch] = useReducer(walletReducer, WALLET_INITIAL);
   const [flow, dispatch] = useReducer(payReducer, PAY_INITIAL);
   const [testnetPayer, setTestnetPayer] = useState<string | null>(null);
+  const [funding, setFunding] = useState<{ status: "pending" } | { status: "error"; error: string } | null>(null);
 
   useEffect(() => {
     setTestnetPayer(storedPayer()?.publicKey ?? null);
     void detectWallet().then(walletDispatch);
   }, []);
+
+  useWalletWatch(wallet.status, detectWallet, walletDispatch);
 
   const connect = useCallback(async () => walletDispatch(await connectWallet()), []);
 
@@ -91,15 +96,33 @@ export function usePayer(contract: DocketContract, invoiceId: bigint, onPaid: ()
     [wallet.address, submit],
   );
 
+  /** The connected Freighter account is not on Testnet yet: fund it, read it back, then let the payment be tried again. */
+  const fundFreighter = useCallback(async () => {
+    if (!wallet.address) return;
+    setFunding({ status: "pending" });
+    try {
+      await fundOnTestnet(wallet.address);
+      setFunding(null);
+      dispatch({ type: "RETRY" });
+    } catch (failure) {
+      setFunding({ status: "error", error: plainError(failure) });
+    }
+  }, [wallet.address]);
+
   return {
     wallet,
+    funding,
+    fundFreighter,
     flow,
     testnetPayer,
     connect,
     payWithTestnet,
     payWithFreighter,
     payWithPrivy,
-    retry: () => dispatch({ type: "RETRY" }),
+    retry: () => {
+      setFunding(null);
+      dispatch({ type: "RETRY" });
+    },
     reset: () => dispatch({ type: "RESET" }),
   };
 }
