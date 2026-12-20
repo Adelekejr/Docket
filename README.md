@@ -14,9 +14,11 @@ On Stellar, people who bill in crypto usually give every client the same wallet 
 
 Docket gives every invoice its own deposit address. One Soroban contract per merchant creates the invoices, and each invoice's address is a CAP-84 muxed contract address (it starts with W): the contract's address plus the invoice number. A payment to it carries its invoice number, so it matches itself, with no memo. A client can pay on Docket's pay page, where the contract itself records the payment (Recorded by contract), or send to the W address from a wallet that supports it, which the merchant's dashboard books (Booked by merchant). The contract moves each invoice through seven states, sends an overpayment's surplus back to the payer, expires unpaid invoices, and keeps stray deposits apart so they can never touch invoice money.
 
+CAP-84 (Protocol 30) lets a token transfer carry an invoice number inside a contract address; Docket uses that to give every invoice its own address from one contract.
+
 ## Who it is for
 
-Freelancers, studios and small businesses that bill in crypto on Stellar.
+Freelancers, studios and small businesses that bill in crypto on Stellar. For example, a designer who bills three clients a month and no longer has to match payments by hand.
 
 ## Try it
 
@@ -27,7 +29,7 @@ Freelancers, studios and small businesses that bill in crypto on Stellar.
 ![Proof page listing real Testnet transactions](docs/screens/proof-1440.png)
 
 - **Judge Mode** (nothing to install): open [/app](https://docket-alpha-one.vercel.app/app) or [/judge](https://docket-alpha-one.vercel.app/judge) and press *Start Judge Mode*. Docket makes a temporary Testnet wallet in your tab, funds it from Friendbot and deploys your own Docket contract. The wallet disappears when you close the tab.
-- **Judge Walkthrough** ([/judge](https://docket-alpha-one.vercel.app/judge)): one click per scenario, live on Testnet: exact payment, accidental short payment, overpay then surplus refund, payment to the W address (booked by the keeper), stray deposit. Every step shows its transaction hash. The Expired path takes 72 hours, so it is shown from real transactions recorded earlier.
+- **Judge Walkthrough** ([/judge](https://docket-alpha-one.vercel.app/judge)): one click per scenario, live on Testnet: exact payment, accidental short payment, overpay then surplus refund, payment to the W address (booked by the keeper), stray deposit. Each step that sends a transaction shows its hash; the keeper's booking step shows the hash of the transfer it booked. The Expired path takes 72 hours, so it is shown from real transactions recorded earlier.
 - **Freighter (now called Varial)**, a desktop browser extension for Chrome, Brave, Edge and Firefox: connect it on Testnet in [/app](https://docket-alpha-one.vercel.app/app), deploy your own contract (one signature), create invoices, and pay them from the pay page.
 - **Proof** ([/proof](https://docket-alpha-one.vercel.app/proof)): every real Testnet transaction this project made, and a live Payment Proof Inspector on a real W-address payment.
 - **Email wallet** (optional): on [/app](https://docket-alpha-one.vercel.app/app) or a pay page, press *Sign in with email or passkey* and sign in with your email (passkey sign-in has not been verified). You get a Testnet wallet held through Privy. Fund it on Testnet, then deploy a contract or pay an invoice with it. The wallet panel (open it from your address) shows the balance and can Withdraw Testnet XLM to a `G…` address.
