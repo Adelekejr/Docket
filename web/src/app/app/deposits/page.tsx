@@ -9,12 +9,12 @@ import { UnbookedBar } from "@/components/app/UnbookedBar";
 import { buttonClass } from "@/components/ui/button";
 import { Notice, Skeleton } from "@/components/ui/States";
 import { formatXlm, shortKey } from "@/lib/format";
-import { STRAY_REASON } from "@/lib/invoices";
+import { STRAY_REASON, strayKey } from "@/lib/invoices";
 import { useSession } from "@/lib/session";
 
 /** Unmatched deposits: money the contract holds that no invoice owns, and how to send it back. */
 export default function Deposits() {
-  const { merchant, keeper, load, run, rescanKeeper } = useSession();
+  const { merchant, keeper, load, run, rescanKeeper, returned, markReturned } = useSession();
   if (!merchant) {
     return <Notice title="No merchant yet">Start Judge Mode or connect Freighter on the Invoices page.</Notice>;
   }
@@ -42,7 +42,7 @@ export default function Deposits() {
         <div className={`${d.met} ${d.card}`}>
           <div className={d.metTop}><span className="label">Why deposits end up here</span></div>
           <p className="muted" style={{ fontSize: 14, marginTop: 12 }}>
-            Sent without an invoice number, to an unknown invoice, after the due date, from a second wallet, or into an invoice that was already closed. A payment to an invoice address that was not booked before the invoice expired lands here too. The keeper finds them by reading the last ~7 days of the chain.
+            Sent without an invoice number, to an unknown invoice, after the due date, from a second wallet, or into an invoice that was already closed. A payment to an invoice address that was not booked before the invoice expired lands here too. The keeper (your open dashboard, which watches for deposits to W addresses) finds them by reading the last ~7 days of the chain.
           </p>
         </div>
       </div>
@@ -55,7 +55,8 @@ export default function Deposits() {
             <p className={d.empty}>No unmatched deposits in the last ~7 days.</p>
           ) : (
             keeper.strays.map((st) => {
-              const key = `return:${st.event.txHash}:${st.event.eventIndex}`;
+              const key = `return:${strayKey(st)}`;
+              const returnHash = returned[strayKey(st)];
               const capped = unaccounted !== null && st.event.amount > unaccounted;
               return (
                 <div key={key} className={d.tr} style={{ gridTemplateColumns: "minmax(0,1.4fr) 120px minmax(0,1fr) auto" }}>
@@ -65,13 +66,22 @@ export default function Deposits() {
                   </span>
                   <span className="mono">{formatXlm(st.event.amount)} XLM</span>
                   <Hash hash={st.event.txHash} />
+                  {returnHash ? (
+                    <span style={{ display: "grid", gap: 6, justifyItems: "start" }}>
+                      <b style={{ color: "var(--teal)" }}>Returned to sender</b>
+                      <Hash hash={returnHash} />
+                    </span>
+                  ) : (
                   <span style={{ display: "grid", gap: 6, justifyItems: "start" }}>
                     <button
                       type="button"
                       className={buttonClass("ink", "small")}
                       disabled={capped}
                       aria-describedby={capped ? `${key}:why` : undefined}
-                      onClick={() => void run(key, (c, signer) => c.returnStray(signer, TESTNET.token, st.event.amount, st.event.from))}
+                      onClick={async () => {
+                        const hash = await run(key, (c, signer) => c.returnStray(signer, TESTNET.token, st.event.amount, st.event.from));
+                        if (hash) markReturned(strayKey(st), hash);
+                      }}
                     >
                       Return to sender
                     </button>
@@ -81,13 +91,14 @@ export default function Deposits() {
                       </span>
                     ) : null}
                   </span>
+                  )}
                 </div>
               );
             })
           )}
         </div>
         <div style={{ padding: "12px 8px 4px" }}>
-          <ActionResult only={keeper.strays.map((st) => `return:${st.event.txHash}:${st.event.eventIndex}`)} />
+          <ActionResult only={keeper.strays.map((st) => `return:${strayKey(st)}`)} />
         </div>
       </section>
     </>

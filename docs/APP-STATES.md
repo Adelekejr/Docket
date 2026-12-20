@@ -174,23 +174,25 @@ Every pay button calls the contract's `pay`. Testnet 1-Click Pay funds a fresh p
 
 ## Judge Walkthrough
 
-The `/judge` page runs one scenario at a time, live on Testnet, with the visitor's Judge Mode merchant and a throwaway payer (both session only). A scenario is a fixed list of steps (create, pay, transfer, wait for the keeper, refund, return). Each step is one or more real transactions or reads; the page shows every hash.
+The `/judge` page runs one scenario at a time, live on Testnet, with the visitor's Judge Mode merchant and a throwaway payer (both session only). A scenario is a fixed list of steps (create, pay, transfer, wait for the keeper, refund, return). Each step is one or more real transactions or reads; the page shows every hash. The keeper is your open dashboard, which watches for deposits to W addresses. Its "Keeper books it" step shows the hash of the booked transfer, labelled "booked transfer": the scenario reads the booking from the contract and does not see the keeper's own `book` transaction.
 
 | # | From | Event | To |
 |---|---|---|---|
-| 1 | Idle, Done, Failed | RUN (scenario, step count) | Running, step 0, no results |
+| 1 | Idle, Done, Failed | RUN (scenario, step count) | Running, step 0, no results, finished scenarios kept |
 | 2 | Running | STEP_OK (result), more steps left | Running, next step |
-| 3 | Running | STEP_OK (result), last step | Done |
+| 3 | Running | STEP_OK (result), last step | Done, the scenario and its results added to the finished scenarios |
 | 4 | Running | STEP_FAILED (message) | Failed, at that step |
 | 5 | Failed | RETRY | Running, same step, earlier results kept |
-| 6 | any | RESET | Idle |
+| 6 | any | RESET | Idle, finished scenarios cleared |
 
 Any other pair is rejected and leaves the state unchanged. RUN is rejected while Running, so two scenarios never interleave on the same merchant.
+
+**Finished scenarios.** Every scenario that reached Done in this tab keeps its done tick and its results, so after running all five a judge sees five ticks. Starting another scenario, or running a finished one again, does not clear them; a scenario run again replaces its own entry only when it finishes again.
 
 | State | Message | Next step |
 |---|---|---|
 | Idle | Pick a scenario. Each one runs live on Testnet. | Run a scenario. |
-| Running | The current step, for example "Paying 4.00 XLM with `pay`". | Wait. |
+| Running | The current step, for example "Pay 4.00 XLM". | Wait. |
 | Done | What happened, with every transaction hash and the invoice's final state. | Run another, or open it in the dashboard. |
 | Failed | Which step failed and why (Friendbot and RPC limits are expected). | Retry the step. |
 

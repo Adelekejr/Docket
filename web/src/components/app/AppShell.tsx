@@ -19,9 +19,9 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { merchant, keeper, signOut } = useSession();
+  const { merchant, openStrays, signOut } = useSession();
   const privySignedIn = Boolean(usePrivyWallet()?.state.address);
-  const unmatched = keeper.strays.length;
+  const unmatched = openStrays.length;
   const active = (href: string) => (href === "/app" ? path === "/app" || path === "/app/new" : path.startsWith(href));
   return (
     <div className={s.shell}>

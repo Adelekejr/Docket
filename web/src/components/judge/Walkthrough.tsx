@@ -69,7 +69,7 @@ export function Walkthrough() {
             <span className="label">{String(i + 1).padStart(2, "0")} · {s.path}</span>
             <b>{s.title}</b>
             <span className={styles.itemMeta}>
-              {walk.scenario === s.id ? statusWord(walk) : `${s.steps.length} steps, live`}
+              {statusWord(walk, s.id) || `${s.steps.length} steps, live`}
             </span>
           </button>
         ))}
@@ -107,11 +107,14 @@ export function Walkthrough() {
   );
 }
 
-function statusWord(walk: WalkState): string {
-  if (walk.status === "Running") return `Running step ${walk.step + 1} of ${walk.steps}`;
-  if (walk.status === "Done") return "Done";
-  if (walk.status === "Failed") return `Stopped at step ${walk.step + 1}`;
-  return "";
+/** The scenario's line in the list. A scenario finished earlier in this tab keeps "Done" while another one runs. */
+function statusWord(walk: WalkState, id: string): string {
+  const finished = walk.finished[id] ? "✓ Done" : "";
+  if (walk.scenario !== id) return finished;
+  if (walk.status === "Running") return `Running step ${walk.step + 1} of ${walk.steps}${finished ? " (done before)" : ""}`;
+  if (walk.status === "Done") return "✓ Done";
+  if (walk.status === "Failed") return `Stopped at step ${walk.step + 1}${finished ? " (done before)" : ""}`;
+  return finished;
 }
 
 function ScenarioPanel(props: {
@@ -126,6 +129,9 @@ function ScenarioPanel(props: {
 }) {
   const { scenario, walk, busy, invoiceId, contractId } = props;
   const mine = walk.scenario === scenario.id;
+  // A scenario finished earlier in this tab, while another one is current, shows its earlier results.
+  const earlier = !mine ? walk.finished[scenario.id] : undefined;
+  const results = mine ? walk.results : (earlier ?? []);
   return (
     <>
       <div className={styles.head}>
@@ -135,7 +141,7 @@ function ScenarioPanel(props: {
       </div>
       <ol className={styles.steps}>
         {scenario.steps.map((step, i) => {
-          const result = mine ? walk.results[i] : undefined;
+          const result = results[i];
           const state = result ? "done" : mine && walk.step === i ? (walk.status === "Failed" ? "failed" : walk.status === "Running" ? "running" : "idle") : "idle";
           return (
             <li key={step.title} className={styles.step} data-state={state}>
@@ -176,7 +182,7 @@ function ScenarioPanel(props: {
           </button>
         ) : (
           <button type="button" className={buttonClass("teal")} onClick={props.onRun} disabled={busy}>
-            {busy && mine ? "Running…" : mine && walk.status === "Done" ? "Run again" : "Run this scenario"}
+            {busy && mine ? "Running…" : (mine && walk.status === "Done") || earlier ? "Run again" : "Run this scenario"}
           </button>
         )}
         {invoiceId !== null ? (

@@ -37,6 +37,7 @@ export function Proof() {
           ))}
         </div>
       </div>
+      <p className={s.muxNote}>{p.muxedNote}</p>
       <div className={s.match}>
         <b><i className={s.tick} style={{ ["--i" as string]: ROWS.length }} aria-hidden="true" />{p.verdict}</b>
         <span className={s.example}>{HOME.heroCard.example}</span>

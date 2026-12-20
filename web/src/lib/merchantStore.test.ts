@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { forgetContract, lookUpContract, readSaved, saveContract } from "./merchantStore";
+import { forgetContract, lookUpContract, readReturned, readSaved, saveContract, saveReturned } from "./merchantStore";
 
 const G = "GC7YH63JO3O4FIYVPXVLMHCUYMHDKASUG2LCYXJWT7RAVL7BW7XRH2AT";
 const C = "CAU577DGR6ZQHFZEGKMOQWKDIROWYEU7HAO7MAH5KKONCJSKLTP5SJWF";
@@ -42,5 +42,22 @@ describe("own wallet contract note", () => {
     saveContract(storage, G, { contractId: C, deployLedger: 1 });
     forgetContract(storage, G);
     expect(readSaved(storage, G)).toBeNull();
+  });
+});
+
+describe("returned strays note", () => {
+  it("remembers returned strays per contract and adds to the list", () => {
+    const storage = memoryStorage();
+    expect(readReturned(storage, C)).toEqual({});
+    expect(saveReturned(storage, C, "aa:0", "h1")).toEqual({ "aa:0": "h1" });
+    expect(saveReturned(storage, C, "bb:0", "h2")).toEqual({ "aa:0": "h1", "bb:0": "h2" });
+    expect([...storage.items.keys()]).toEqual([`docket:returned:testnet:${C}`]);
+    expect(readReturned(storage, "COTHER")).toEqual({});
+  });
+
+  it("reads a broken note as empty", () => {
+    const storage = memoryStorage();
+    storage.setItem(`docket:returned:testnet:${C}`, "{not json");
+    expect(readReturned(storage, C)).toEqual({});
   });
 });

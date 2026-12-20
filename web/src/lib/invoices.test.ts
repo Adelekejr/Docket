@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Booking, Invoice, State } from "@docket/client/contract";
-import { actions, GRACE_PERIOD_SECS, inTab, metrics, trail } from "./invoices";
+import type { Stray } from "@docket/client/keeper/reducer";
+import { actions, GRACE_PERIOD_SECS, inTab, metrics, openStrays, strayKey, trail } from "./invoices";
 
 const inv = (state: State, over: Partial<Invoice> = {}): Invoice => ({
   id: 1n, client: "Lumen Bakery Co.", note: "", due: 100n, dueDate: 1_000n, createdAt: 10n, state, payer: null, paid: 0n, held: 0n, ...over,
+});
+const XLM = 10_000_000n;
+const stray = (amount: bigint, txHash: string, eventIndex = 0): Stray => ({
+  reason: "NoInvoiceId",
+  event: { txHash, eventIndex, amount, from: "GPAYER", toMuxedId: null, ledger: 1 } as unknown as Stray["event"],
 });
 const book = (amount: bigint, source: Booking["source"] = "Pay"): Booking => ({ source, amount, from: "G", paidAt: 20n, ledger: 1, txHash: null, eventIndex: null });
 
@@ -44,5 +50,52 @@ describe("dashboard logic", () => {
 
   it("builds the trail from bookings and the closing state", () => {
     expect(trail(inv("Settled"), [book(100n)]).map((t) => t.label)).toEqual(["Created", "Payment", "Settled"]);
+  });
+
+  it("Reconciled agrees with the rows after an overpay is refunded (13 paid, 3 sent back)", () => {
+    const due = 10n * XLM;
+    // Before the refund: Overpaid, 13 recorded.
+    const before = metrics([{ invoice: inv("Overpaid", { due, paid: 13n * XLM, held: 13n * XLM }), bookings: [book(13n * XLM)] }], []);
+    expect(before.reconciled).toBe(13n * XLM);
+    // refund_surplus sets paid = held = due; the booking of 13 stays on record.
+    const rows = [
+      { invoice: inv("Paid", { due, paid: due, held: due }), bookings: [book(13n * XLM)] },
+      { invoice: inv("Settled", { due: 25n * XLM, paid: 25n * XLM, held: 0n }), bookings: [book(25n * XLM)] },
+    ];
+    const after = metrics(rows, []);
+    const received = rows.reduce((sum, r) => sum + r.invoice.paid, 0n);
+    expect(after.reconciled).toBe(35n * XLM);
+    expect(after.reconciled).toBe(received);
+    expect(after.surplus).toBe(0);
+  });
+
+  it("counts a refunded or voided invoice's bookings as before when nothing was refunded as surplus", () => {
+    const m = metrics([{ invoice: inv("Voided", { paid: 40n, held: 0n }), bookings: [book(40n)] }], []);
+    expect(m.reconciled).toBe(40n);
+  });
+});
+
+describe("unmatched deposits that need a decision", () => {
+  const a = stray(2n * XLM, "a".repeat(64));
+  const b = stray(3n * XLM, "b".repeat(64));
+
+  it("counts only strays that are still returnable", () => {
+    expect(openStrays([a, b], {}, 5n * XLM)).toEqual([a, b]);
+    // Only 2 XLM is unallocated now: the 3 XLM stray cannot be returned any more.
+    expect(openStrays([a, b], {}, 2n * XLM)).toEqual([a]);
+    expect(openStrays([a, b], {}, 0n)).toEqual([]);
+    // Not read yet: nothing is dropped on a guess.
+    expect(openStrays([a, b], {}, null)).toEqual([a, b]);
+  });
+
+  it("stops counting a stray after a successful return, even while other money is unallocated", () => {
+    const returned = { [strayKey(a)]: "c".repeat(64) };
+    expect(openStrays([a, b], returned, 3n * XLM)).toEqual([b]);
+    const m = metrics([], openStrays([a, b], returned, 3n * XLM));
+    expect(m.unmatched).toBe(1);
+  });
+
+  it("the stray from the walkthrough no longer counts once it was returned (unallocated falls to 0)", () => {
+    expect(metrics([], openStrays([a], {}, 0n)).unmatched).toBe(0);
   });
 });

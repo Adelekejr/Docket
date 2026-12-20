@@ -460,20 +460,24 @@ button.tr:hover {
   }
 }
 @media (max-width: 900px) {
+  /* Stacked, full width: a side-scrolling row cut the cards off on the right at phone widths (360 to 500 px). */
   .mets {
-    display: flex;
-    overflow-x: auto;
+    /* !important also overrides the Deposits page's inline two-column layout. */
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 12px;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 10px;
-    margin: 0 -10px;
-    padding: 0 10px 6px;
-    scrollbar-width: none;
   }
   .met {
-    flex: 0 0 80%;
-    min-height: 150px;
-    scroll-snap-align: start;
+    min-width: 0;
+    min-height: 0;
+    padding: 18px;
+  }
+  .metTop {
+    flex-wrap: wrap;
+  }
+  .metVal {
+    font-size: clamp(28px, 8.5vw, 36px);
+    padding-top: 14px;
+    overflow-wrap: anywhere;
   }
   .unb {
     flex-direction: column;

@@ -143,6 +143,40 @@ describe("walkthrough data", () => {
   });
 });
 
+describe("walkthrough keeps every finished scenario", () => {
+  const finish = (s: ReturnType<typeof walkReducer>, scenario: string, steps: number) => {
+    let next = walkReducer(s, { type: "RUN", scenario, steps });
+    for (let i = 0; i < steps; i += 1) next = walkReducer(next, { type: "STEP_OK", result: ONE_RESULT });
+    return next;
+  };
+
+  it("after running all five scenarios, all five are marked done", () => {
+    let s = WALK_INITIAL;
+    for (const [id, steps] of [["exact", 3], ["short", 3], ["overpay", 3], ["waddress", 3], ["stray", 2]] as const) s = finish(s, id, steps);
+    expect(Object.keys(s.finished).sort()).toEqual(["exact", "overpay", "short", "stray", "waddress"]);
+    expect(s.finished.stray).toHaveLength(2);
+  });
+
+  it("starting another scenario does not clear earlier ones, and a failed rerun keeps the earlier tick", () => {
+    let s = finish(WALK_INITIAL, "exact", 2);
+    s = walkReducer(s, { type: "RUN", scenario: "short", steps: 2 });
+    expect(s).toMatchObject({ status: "Running", scenario: "short", results: [] });
+    expect(Object.keys(s.finished)).toEqual(["exact"]);
+    s = walkReducer(walkReducer(s, { type: "STEP_OK", result: ONE_RESULT }), { type: "STEP_FAILED", error: "rate limited" });
+    expect(Object.keys(s.finished)).toEqual(["exact"]);
+    // RESET (a new session) is the only thing that clears them.
+    s = walkReducer(s, { type: "RESET" });
+    expect(s.finished).toEqual({});
+  });
+
+  it("running a finished scenario again keeps its tick while it runs and fails", () => {
+    let s = finish(WALK_INITIAL, "exact", 2);
+    s = walkReducer(s, { type: "RUN", scenario: "exact", steps: 2 });
+    s = walkReducer(s, { type: "STEP_FAILED", error: "Friendbot is busy" });
+    expect(s.finished.exact).toHaveLength(2);
+  });
+});
+
 describe("state data", () => {
   it("wallet keeps the address while signing and drops it when the check fails", () => {
     let s = walletReducer(WALLET_INITIAL, { type: "READY", address: "GABC" });

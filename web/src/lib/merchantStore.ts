@@ -28,6 +28,25 @@ export function forgetContract(storage: Store, address: string): void {
   storage.removeItem(merchantKey(address));
 }
 
+const returnedKey = (contractId: string) => `docket:returned:testnet:${contractId}`;
+
+/** Strays this browser returned with return_stray, by stray key, with the return transaction's hash. */
+export function readReturned(storage: Store, contractId: string): Record<string, string> {
+  try {
+    const raw = storage.getItem(returnedKey(contractId));
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveReturned(storage: Store, contractId: string, key: string, hash: string): Record<string, string> {
+  const next = { ...readReturned(storage, contractId), [key]: hash };
+  storage.setItem(returnedKey(contractId), JSON.stringify(next));
+  return next;
+}
+
 /** Looks the wallet's contract up from Testnet history (read-only) and saves it again when found. */
 export async function lookUpContract(storage: Store, address: string, find = findOwnContract): Promise<SavedContract | null> {
   const found = await find(TESTNET, address);

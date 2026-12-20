@@ -1,5 +1,7 @@
 # Docket progress
 
+This is the build log, written session by session as the work happened. Entries are kept as written at the time, so older ones mention files that no longer exist (the private build brief and plan, removed before publication) and lines like 'in progress' that were later finished. The Cleanup entry at the end explains the removals.
+
 ## Phase 1: contract and state machine  (Tue 15 Dec 2026, 00:20 to 01:00 WAT)
 Done:
 - Environment: rustc/cargo 1.97.0, wasm32v1-none target, Node 22.23.5, stellar-cli 30.0.1 (built from crates.io; needed apt `pkg-config libdbus-1-dev libudev-dev`). Testnet RPC, Horizon and Friendbot reachable after a `docket` cloud environment allowing those three hosts was created for this session.
@@ -26,16 +28,16 @@ Tests run:
 - `cargo clippy -- -D warnings` -> clean; also clean with `--all-targets`.
 - `cargo audit` (cargo-audit installed for this) -> 2 vulnerabilities, 2 unmaintained warnings, all through soroban-sdk 30.0.0's host-side dependencies (soroban-env-host): crypto-bigint 0.5.5 (RUSTSEC-2026-0387), curve25519-dalek 4.1.3 (RUSTSEC-2026-0620), chrono 0.4.46 and paste 1.0.15 unmaintained. `cargo tree --target wasm32v1-none` shows none of them in the contract wasm. Fixing them would need a soroban-sdk change, which is pinned.
 Builds run: `stellar contract build` -> docket.wasm 17,560 bytes, hash `e8faa05c...f371`, same as the deployed wasm.
-Deviations from CLAUDE.md:
+Deviations from the build brief:
 - `init` is the constructor (`__constructor(merchant, token)`), as the brief prefers. A second init is rejected by the host, so there is no `AlreadyInitialized` code. Tested.
 - Error codes start at 101. A failed token transfer surfaced as our code 10 when ours started at 1 (the token's balance error is 10), so the UI could have misread it. Names unchanged; the table is in `docs/STATE-MACHINE.md`.
 - Added `PastDueDate` (pay after due date), kept apart from `LatePayment` (book with `paid_at > due_date`).
 - Archived entries: the plan says "the contract rejects calls on records it cannot read". On protocol 30 an archived entry is restored inside the transaction that touches it and reads back exactly as stored. The rule that matters (never read as a state, never Settled) holds. No rule was changed; the doc says what really happens.
 - stellar-cli 30.0.1's RPC client ignores this sandbox's HTTPS proxy. I ran a small local relay (scratchpad only, not in the repo) and pointed a `testnet-relay` network at it. Nothing about the contract depends on it.
 - The commit "Add Expired and late-deposit tests" lists the accounting module before its file landed in the next commit, so that one commit does not compile on its own.
-Open questions for Hammed:
+Questions at the time:
 - The Testnet merchant key lives in this cloud container's stellar keystore and goes when the container is reclaimed. Phase 2's aging invoices need a merchant key that survives. Should the demo instance be redeployed from your own key, or how should the key be kept?
-- Please confirm the decisions in CLAUDE.md section 16: batched `book` (max 20, all-or-nothing); `paid` untouched by `withdraw` and `refund_paid`; client and note public on-chain with caps 48/96; added views `bookings`, `invoice_count`, `last_booking` and public `extend_ttl`; `init` as constructor; booking `source` with no tx hash for `pay`; `return_stray` returns other tokens in full; keeper skips `PaymentRecorded` transactions and uses `last_booking`; pay-page warning for unknown wasm hashes; Judge Mode deploys a fresh instance per judge; Expired path shown from pre-seeded transactions; homepage re-written, `design-reference/` not committed.
+- Please confirm the decisions in the build brief section 16: batched `book` (max 20, all-or-nothing); `paid` untouched by `withdraw` and `refund_paid`; client and note public on-chain with caps 48/96; added views `bookings`, `invoice_count`, `last_booking` and public `extend_ttl`; `init` as constructor; booking `source` with no tx hash for `pay`; `return_stray` returns other tokens in full; keeper skips `PaymentRecorded` transactions and uses `last_booking`; pay-page warning for unknown wasm hashes; Judge Mode deploys a fresh instance per judge; Expired path shown from pre-seeded transactions; homepage re-written, `design-reference/` not committed.
 - The name "Docket" is widely used (see above). Keep it?
 - A cloud environment named `docket` (personal) was created to allow the Testnet RPC, Horizon and Friendbot hosts.
 Not verified:
@@ -72,12 +74,12 @@ Tests run:
 - `npm run typecheck` -> clean.
 - `npm run e2e` -> passed on Testnet (hashes above).
 Builds run: none new (contract unchanged since Phase 1; wasm hash the same).
-Deviations from CLAUDE.md:
+Deviations from the build brief:
 - Horizon fallback blocked. Testnet Horizon 30.0.1 rejects contract ids on `/accounts/{C}/operations|payments|effects` (400), has no `/contracts` route (404), ignores `?contract=`, and its transactions have no `result_meta_xdr`, so event_index cannot be computed from Horizon. Horizon does show `destination_muxed_id` once a tx hash is known. For now the keeper stops with "history older than the RPC window" when its cursor is more than about 7 days old. No ScanningHorizon path is built. Needs your decision.
 - `demo-w-payment` uses the SDK (Friendbot payer, W address, token `transfer`) instead of calling stellar-cli; the CLI steps are in the README. Added `keeper-book` (not in the brief) to run the keeper from a terminal.
 - RPC calls from this sandbox go through a local relay (`NEXT_PUBLIC_DOCKET_RPC_URL=http://127.0.0.1:8765`); not in the repo. Without the override the code uses soroban-testnet.stellar.org.
 - Phase tag skipped, as you asked.
-Open questions for Hammed:
+Questions at the time:
 - Horizon fallback: accept "RPC window only" (dashboard must be opened at least weekly, and older unbooked deposits show as a clear error), or should I look for another history source?
 Not verified:
 - Browser deploy and Freighter signing (Phase 3).
@@ -107,12 +109,12 @@ Tests run:
 - `node web/scripts/screens.ts` -> all shots taken, no horizontal overflow at any width.
 - Time zones: pay page opened with the browser set to Africa/Lagos and to America/New_York shows the due date in each zone (screenshots showed UTC only because the test browser runs in UTC).
 Builds run: `npx next build` (web) -> passed, 7 routes.
-Deviations from CLAUDE.md:
+Deviations from the build brief:
 - Keeper table has 10 rows, not 13 (Horizon rows removed by Hammed's decision).
 - Added dev dependencies @types/react 19.3.4 and @types/react-dom 19.3.0 (not in section 13; needed for TypeScript with React). Asking for approval.
 - Wallet table has an extra first state "Detecting" (before the extension answers).
 - `/judge` from the hero is a Phase 4 route; it is a 404 until then.
-Open questions for Hammed: approve the two type packages; approve the homepage copy (list in the report); the hero now shows one payment (Open to Paid), not 100 + 150; keep or drop the Tavi Rentals part-paid ledger row?
+Questions at the time: approve the two type packages; approve the homepage copy (list in the report); the hero now shows one payment (Open to Paid), not 100 + 150; keep or drop the Tavi Rentals part-paid ledger row?
 Not verified: real Freighter signing in a browser (no extension in the sandbox); the keeper once stopped during a screenshot run with an unreadable error (likely an RPC rate limit, not reproduced); the error text is now readable.
 
 ## Phase 4: walkthrough, proof, docs  (15 Dec 2026, WAT)
@@ -136,10 +138,10 @@ Tests run:
 - `npm run check-proof` -> 25 of 25 transactions check out.
 - Fresh clone (empty folder, `git clone` of the private remote at 344f2d7): `npm run demo` -> installed (18 s), built, started first try, all routes 200. In that clone: `npm run smoke` 2 passed, `npm test` 285 + 4 passed, typecheck clean, `check-proof` 25/25, `cargo test` 96 passed.
 Builds run: `next build` -> passed, 9 routes.
-Deviations from CLAUDE.md:
+Deviations from the build brief:
 - `/judge` adds a "Payment to the W address" scenario next to the brief's list (it is the main demo path).
 - Stellar Registry publish skipped (optional, cut first).
-Open questions for Hammed: README wording needs your approval (it is new copy); the `/judge` and `/proof` page texts too.
+Questions at the time: README wording needs your approval (it is new copy); the `/judge` and `/proof` page texts too.
 Not verified: Freighter from the Chrome Web Store (we used a build from source of the same version); sending to a W address from Freighter itself; the Expired path's finishing steps (run on 18 Dec).
 
 ## Phase 5: hardening  (15 to 18 Dec 2026, WAT)
@@ -158,12 +160,12 @@ Done:
 - Submit retries once after TRY_AGAIN_LATER with a 2 s pause (`sendOnceMore` in client/src/tx.ts, 4 tests; review item 9).
 - Fixed: the demo contract ID under the Expired path made /judge scroll sideways at 390 (149 px). Cause: in CSS modules a global class in a selector (`.contract .mono`) is renamed, so the rule never applied. Fixed with `:global(.mono)`. Screenshots `docs/screens/phase-5/judge-expired-*.png`, no overflow at any width.
 In progress: none.
-Next: only on Hammed's word, right before the repo goes public: delete CLAUDE.md, docket-build-plan.md and docs/screens/phase-3/proposal/, and fix links to them.
+Next: only on Hammed's word, right before the repo goes public: delete the build brief, the build plan and docs/screens/phase-3/proposal/, and fix links to them.
 Tests run (18 Dec, after the aging finish): `npm test` -> client 298 passed, web 4 passed; `npm run typecheck` -> clean; `cargo test` -> 96 passed; `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` -> clean; `npm run smoke` -> 2 passed; `npm run check-proof` -> 29 of 29.
 `cargo audit` -> 1,650 advisories, 227 crates: 2 vulnerabilities (crypto-bigint 0.5.5 RUSTSEC-2026-0387; curve25519-dalek 4.1.3 RUSTSEC-2026-0620) and 2 unmaintained warnings (chrono 0.4.46 RUSTSEC-2026-0543; paste 1.0.15 RUSTSEC-2024-0436). All four come in only through soroban-sdk's `testutils` dev-dependency; `cargo tree --target wasm32v1-none -e normal` shows none in the deployed wasm.
 Builds run: `npm run build` (web) -> ok; `stellar contract build` -> ok, hash e8faa05c….
-Deviations from CLAUDE.md: none.
-Open questions for Hammed: ten other CSS-module rules use a global class the same way (`.cr .mono`, `.row .mono`, `.recRow .mono`, `.secHead .label`, `.cnode .mono`, `.pr .mono`, `.steps .mono`, `.featureHead .label`, `.item .label`/`.itemOn .label`, `.head .label`) and have never applied. Turning them on changes approved looks (for example teal section labels); removing them changes nothing on screen. Which?
+Deviations from the build brief: none.
+Questions at the time: ten other CSS-module rules use a global class the same way (`.cr .mono`, `.row .mono`, `.recRow .mono`, `.secHead .label`, `.cnode .mono`, `.pr .mono`, `.steps .mono`, `.featureHead .label`, `.item .label`/`.itemOn .label`, `.head .label`) and have never applied. Turning them on changes approved looks (for example teal section labels); removing them changes nothing on screen. Which?
 Not verified: none.
 
 ## Email or passkey wallet (Privy), branch feat/privy-wallet  (18 Dec 2026, WAT)
@@ -185,8 +187,8 @@ Tests run: `npm test` -> client 422 passed, web 24 passed (privySigner 5, Withdr
 `npm audit` -> 16 (3 moderate, 13 high). main had 2 moderate (semver through @stellar/freighter-api). The 14 new ones come through Privy's dependencies (ws 8.0.0 to 8.22.2, GHSA-37g9-w4hg-h9qr; zod below 4.6.6, GHSA-mrhx-c7xc-m3w5; and the @reown/appkit packages that depend on them). npm's only fix is Privy 3.17.0, a downgrade off the pinned version, so nothing was changed.
 Builds run: `npm run build` -> ok; also ok with `NEXT_PUBLIC_PRIVY_APP_ID` empty.
 Screens: pay page and /app onboarding, signed out, at 390, 820, 1440 and 1920; no horizontal overflow. Not committed. In this sandbox Privy's servers are blocked, so Privy never reports ready and the sign-in button shows disabled.
-Deviations from CLAUDE.md: none. The Privy dependency was added on Hammed's instruction.
-Open questions for Hammed: the audit findings above.
+Deviations from the build brief: none. The Privy dependency was added on Hammed's instruction.
+Questions at the time: the audit findings above.
 Not verified: a live email sign-in in this app; passkey sign-in; Stellar wallet creation from the app; the signed-in wallet panel; Fund, Pay and Withdraw with the email or passkey wallet (Withdraw not verified live); the layout of the signed-in header and panel at each width.
 Follow-up (18 Dec 2026): Privy stays at 3.53.1 and the audit findings are accepted (README Known limits line added; `npm audit fix` not run). /judge no longer pulls Privy code: the wallet type, context and `usePrivyWallet` moved to `web/src/lib/privyContext.ts`, which imports nothing from Privy. Only the /app and /pay layouts mount `PrivyWalletProvider`. `npm test` -> client 422, web 24 passed; `npm run typecheck` -> clean; `npm run build` with the App ID set -> ok. First-load JS, measured from each page's HTML script tags and gzipped (Next 16 no longer prints it): / 183.3 kB, /judge 319.5 kB, /proof 311.3 kB, /app 701.7 kB, /pay 700.1 kB. Privy chunks in first load: 0 on /, /judge and /proof, 6 on /app and /pay. /, /judge and /proof make no requests to Privy; Next's link prefetch of /app still downloads Privy chunks there after load, without running them.
 

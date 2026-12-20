@@ -22,7 +22,7 @@ const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 /** Create-invoice form: a side panel next to a live preview on desktop, a full page on a phone. */
 export function NewInvoice() {
-  const { merchant, run } = useSession();
+  const { merchant, run, action } = useSession();
   const mounted = useMounted();
   const [client, setClient] = useState("");
   const [note, setNote] = useState("");
@@ -41,6 +41,7 @@ export function NewInvoice() {
     date: dueDate === null || dueDate <= now ? "Pick a date that has not passed." : null,
   };
   const valid = !Object.values(errors).some(Boolean);
+  const creating = action?.key === "create" && action.status === "pending";
 
   if (!merchant) {
     return (
@@ -55,7 +56,7 @@ export function NewInvoice() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!valid || due === null || dueDate === null) return;
+    if (creating || !valid || due === null || dueDate === null) return;
     let id: bigint | null = null;
     await run("create", async (c, signer) => {
       const sent = await c.createInvoice(signer, { client: client.trim(), note: note.trim(), due, dueDate });
@@ -109,7 +110,9 @@ export function NewInvoice() {
               {show("date")}
               <span className={f.hint}>Payment closes at the end of that day, your time{mounted && dueDate ? ` (${formatDateTime(dueDate)})` : ""}.</span>
             </div>
-            <button type="submit" className={buttonClass("teal", "wide")}>Create invoice</button>
+            <button type="submit" className={buttonClass("teal", "wide")} disabled={creating} aria-busy={creating}>
+              {creating ? "Creating…" : "Create invoice"}
+            </button>
             <ActionResult only={["create"]} />
           </form>
         ) : (

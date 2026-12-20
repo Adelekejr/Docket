@@ -21,7 +21,7 @@ export function KeeperStatus() {
   return (
     <div>
       <div className={s.live} role="status"><i className={`${s.dot} ${dot}`} aria-hidden="true" />{TEXT[keeper.status]}</div>
-      <p className="muted" style={{ marginTop: 4 }}>Polls every 5 s while this tab is open.</p>
+      <p className="muted" style={{ marginTop: 4 }}>The keeper is your open dashboard, which watches for deposits to W addresses. Polls every 5 s while this tab is open.</p>
     </div>
   );
 }

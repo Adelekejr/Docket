@@ -15,7 +15,7 @@ import { metrics } from "@/lib/invoices";
 import { useSession } from "@/lib/session";
 
 export default function Dashboard() {
-  const { merchant, load, keeper, reload, lookup, chooseOtherContract } = useSession();
+  const { merchant, load, openStrays, reload, lookup, chooseOtherContract } = useSession();
   const [selected, setSelected] = useState<bigint | null>(null);
   const [open, setOpen] = useState(false);
   const rows = load.status === "ready" ? load.rows : null;
@@ -55,7 +55,7 @@ export default function Dashboard() {
       ) : null}
       <div className={d.grid}>
         <div className={d.col}>
-          <Metrics m={rows ? metrics(readable, keeper.strays) : null} />
+          <Metrics m={rows ? metrics(readable, openStrays) : null} />
           <UnbookedBar />
           {load.status === "error" ? (
             <Notice title="Could not read your invoices" tone="error" action={<button type="button" className={buttonClass("ink", "small")} onClick={reload}>Try again</button>}>

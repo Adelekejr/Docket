@@ -27,12 +27,29 @@ export interface Metrics {
   unmatched: number;
 }
 
-/** The three dashboard cards, computed only from contract data and the keeper's strays. */
+/** The key a stray deposit is known by: its transfer's transaction hash and event index. */
+export const strayKey = (st: Stray) => `${st.event.txHash}:${st.event.eventIndex}`;
+
+/**
+ * The strays that still need a decision: not returned from this dashboard, and still returnable
+ * (no more than the contract holds unallocated). `unaccounted` null means not read yet.
+ */
+export function openStrays(strays: Stray[], returned: Record<string, string>, unaccounted: bigint | null): Stray[] {
+  return strays.filter((st) => !returned[strayKey(st)] && (unaccounted === null || st.event.amount <= unaccounted));
+}
+
+/**
+ * The three dashboard cards, computed only from contract data and the open strays (see openStrays).
+ * Reconciled counts what each invoice still records, so a refunded overpay surplus is not counted:
+ * the recorded bookings minus the surplus sent back, which equals the Received column.
+ */
 export function metrics(invoices: { invoice: Invoice; bookings: Booking[] }[], strays: Stray[]): Metrics {
   const m: Metrics = { reconciled: 0n, reconciledInvoices: 0, outstanding: 0n, outstandingInvoices: 0, surplus: 0, heldInClosed: 0, unmatched: strays.length };
   for (const { invoice, bookings } of invoices) {
     if (bookings.length > 0) {
-      m.reconciled += bookings.reduce((sum, b) => sum + b.amount, 0n);
+      const booked = bookings.reduce((sum, b) => sum + b.amount, 0n);
+      // refund_surplus lowers `paid` to `due`; nothing else lowers it.
+      m.reconciled += booked < invoice.paid ? booked : invoice.paid;
       m.reconciledInvoices++;
     }
     if (invoice.state === "Open" || invoice.state === "PartiallyPaid") {

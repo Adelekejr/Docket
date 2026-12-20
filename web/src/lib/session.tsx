@@ -4,6 +4,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { TESTNET } from "@docket/client/config";
 import { DocketContract, type Booking, type Invoice } from "@docket/client/contract";
+import type { Stray } from "@docket/client/keeper/reducer";
 import { JUDGE_INITIAL, judgeReducer, type JudgeState } from "@docket/client/flows/judge";
 import { LOOKUP_INITIAL, lookupReducer, type LookupState } from "@docket/client/flows/lookup";
 import { WALLET_INITIAL, walletReducer, type WalletState } from "@docket/client/flows/wallet";
@@ -16,8 +17,10 @@ import { keypairSigner, rpcServer, type Signer } from "@docket/client/tx";
 import { plainError } from "./errors";
 import { connectWallet, detectWallet, freighterSigner } from "./freighter";
 import { fundOnTestnet } from "./fundAccount";
-import { forgetContract, lookUpContract, readSaved, saveContract } from "./merchantStore";
+import { openStrays as openOf } from "./invoices";
+import { forgetContract, lookUpContract, readReturned, readSaved, saveContract, saveReturned } from "./merchantStore";
 import { usePrivyWallet } from "./privyContext";
+import { singleFlight } from "./singleFlight";
 import { useWalletWatch } from "./walletWatch";
 
 /** The merchant this dashboard acts for: a Judge Mode throwaway key, a Freighter account or an email or passkey wallet. */
@@ -53,6 +56,12 @@ interface Session {
   action: ActionState | null;
   needsContract: boolean;
   lookup: LookupState;
+  /** Strays returned from this browser, by stray key, with the return transaction's hash. */
+  returned: Record<string, string>;
+  /** Strays that still need a decision: not returned and still returnable. These are the ones counted. */
+  openStrays: Stray[];
+  /** Records a successful return_stray so that stray stops counting. */
+  markReturned(key: string, hash: string): void;
   startJudge(): void;
   retryJudge(): void;
   connectFreighter(): void;
@@ -127,7 +136,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [action, setAction] = useState<ActionState | null>(null);
   const [needsContract, setNeedsContract] = useState(false);
   const [lookup, lookupDispatch] = useReducer(lookupReducer, LOOKUP_INITIAL);
+  const [returned, setReturned] = useState<Record<string, string>>({});
   const runner = useRef<KeeperRunner | null>(null);
+  // One pending call per action key: a double click on Create invoice cannot send two transactions.
+  const flights = useRef(singleFlight());
   const judgeKey = useRef<Keypair | null>(null);
 
   const privy = usePrivyWallet();
@@ -140,6 +152,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [privyAddress, privySigner, wallet.status, wallet.address]);
 
   const contract = useMemo(() => (merchant ? new DocketContract(TESTNET, merchant.contractId) : null), [merchant]);
+
+  useEffect(() => {
+    setReturned(merchant ? readReturned(localStorage, merchant.contractId) : {});
+  }, [merchant]);
+
+  const unaccounted = load.status === "ready" ? load.unaccounted : null;
+  const openStrays = useMemo(() => openOf(keeper.strays, returned, unaccounted), [keeper.strays, returned, unaccounted]);
 
   // Restore a Judge Mode session from this tab, or look for Freighter.
   useEffect(() => {
@@ -307,17 +326,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const run = useCallback<Session["run"]>(
     async (key, call) => {
       if (!contract || !merchant) return null;
-      setAction({ key, status: "pending" });
-      try {
-        const { hash } = await call(contract, merchant.signer);
-        setAction({ key, status: "done", hash });
-        await refresh();
-        return hash;
-      } catch (failure) {
-        setAction({ key, status: "error", error: plainError(failure) });
-        if (merchant.kind === "freighter") void detectWallet().then(walletDispatch);
-        return null;
-      }
+      return flights.current.run(
+        key,
+        async () => {
+          setAction({ key, status: "pending" });
+          try {
+            const { hash } = await call(contract, merchant.signer);
+            setAction({ key, status: "done", hash });
+            await refresh();
+            return hash;
+          } catch (failure) {
+            setAction({ key, status: "error", error: plainError(failure) });
+            if (merchant.kind === "freighter") void detectWallet().then(walletDispatch);
+            return null;
+          }
+        },
+        null,
+      );
     },
     [contract, merchant, refresh],
   );
@@ -332,6 +357,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     action,
     needsContract,
     lookup,
+    returned,
+    openStrays,
+    markReturned: (key, hash) => {
+      if (merchant) setReturned(saveReturned(localStorage, merchant.contractId, key, hash));
+    },
     startJudge: () => void startJudge(),
     retryJudge: () => {
       judgeDispatch({ type: "RESET" });

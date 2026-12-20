@@ -14,6 +14,8 @@ export interface WalkState {
   step: number;
   results: StepResult[];
   error: string | null;
+  /** Every scenario that reached Done in this tab, with its results. RUN keeps them; RESET clears them. */
+  finished: Record<string, StepResult[]>;
 }
 
 export type WalkEvent =
@@ -23,17 +25,19 @@ export type WalkEvent =
   | { type: "RETRY" }
   | { type: "RESET" };
 
-export const WALK_INITIAL: WalkState = { status: "Idle", scenario: null, steps: 0, step: 0, results: [], error: null };
+export const WALK_INITIAL: WalkState = { status: "Idle", scenario: null, steps: 0, step: 0, results: [], error: null, finished: {} };
 
 export function walkReducer(state: WalkState, event: WalkEvent): WalkState {
   switch (event.type) {
     case "RUN":
-      return state.status === "Running" ? state : { ...WALK_INITIAL, status: "Running", scenario: event.scenario, steps: event.steps };
+      return state.status === "Running"
+        ? state
+        : { ...WALK_INITIAL, status: "Running", scenario: event.scenario, steps: event.steps, finished: state.finished };
     case "STEP_OK": {
       if (state.status !== "Running") return state;
       const results = [...state.results, event.result];
       return results.length >= state.steps
-        ? { ...state, status: "Done", results, step: state.steps }
+        ? { ...state, status: "Done", results, step: state.steps, finished: state.scenario === null ? state.finished : { ...state.finished, [state.scenario]: results } }
         : { ...state, results, step: state.step + 1 };
     }
     case "STEP_FAILED":

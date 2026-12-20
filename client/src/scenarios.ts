@@ -1,5 +1,5 @@
 import { invoiceLabel } from "./address.ts";
-import type { DocketContract, Invoice } from "./contract.ts";
+import type { Booking, DocketContract, Invoice, State } from "./contract.ts";
 import type { StepResult } from "./flows/walkthrough.ts";
 import { transfer, transferToInvoice } from "./token.ts";
 import type { Signer } from "./tx.ts";
@@ -37,8 +37,13 @@ function current(ctx: ScenarioContext): bigint {
   return ctx.invoiceId;
 }
 
+/** A state as people read it ("Partially paid", not "PartiallyPaid"). */
+export function stateLabel(state: State): string {
+  return state === "PartiallyPaid" ? "Partially paid" : state;
+}
+
 function summarize(invoice: Invoice): string {
-  const base = `${invoiceLabel(invoice.id)} is ${invoice.state}: ${xlm(invoice.paid)} of ${xlm(invoice.due)} XLM recorded`;
+  const base = `${invoiceLabel(invoice.id)} is ${stateLabel(invoice.state)}: ${xlm(invoice.paid)} of ${xlm(invoice.due)} XLM recorded`;
   if (invoice.state === "PartiallyPaid") return `${base}. Still outstanding: ${xlm(invoice.due - invoice.paid)} XLM, payable through the same invoice.`;
   if (invoice.state === "Overpaid") return `${base}. Surplus ${xlm(invoice.paid - invoice.due)} XLM waits for the payer.`;
   return `${base}.`;
@@ -58,7 +63,7 @@ function create(client: string, note: string, amount: bigint): ScenarioStep {
 
 function pay(amount: bigint): ScenarioStep {
   return {
-    title: `Pay ${xlm(amount)} XLM with pay`,
+    title: `Pay ${xlm(amount)} XLM`,
     async run(ctx) {
       const id = current(ctx);
       const sent = await ctx.contract.pay(await ctx.payer(), id, amount);
@@ -74,7 +79,7 @@ function pay(amount: bigint): ScenarioStep {
  */
 function payRest(amount: bigint): ScenarioStep {
   return {
-    title: `Pay the remaining ${xlm(amount)} XLM with pay`,
+    title: `Pay the remaining ${xlm(amount)} XLM`,
     async run(ctx) {
       const id = current(ctx);
       const before = await ctx.contract.invoice(id);
@@ -86,12 +91,13 @@ function payRest(amount: bigint): ScenarioStep {
   };
 }
 
-/** Waits for the open dashboard's keeper to book the W-address transfer. */
-async function waitForBooking(ctx: ScenarioContext, id: bigint): Promise<Invoice> {
+/** Waits for the open dashboard's keeper to book the W-address transfer; returns the invoice and that booking. */
+async function waitForBooking(ctx: ScenarioContext, id: bigint): Promise<{ invoice: Invoice; booking: Booking }> {
   const deadline = Date.now() + BOOKING_WAIT_MS;
   while (Date.now() < deadline) {
     const bookings = await ctx.contract.bookings(id);
-    if (bookings.some((b) => b.source === "Book")) return ctx.contract.invoice(id);
+    const booking = bookings.find((b) => b.source === "Book");
+    if (booking) return { invoice: await ctx.contract.invoice(id), booking };
     await new Promise((resolve) => setTimeout(resolve, BOOKING_POLL_MS));
   }
   throw new Error("The keeper has not booked it yet. Keep this tab open and retry this step.");
@@ -144,7 +150,8 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "waddress",
     title: "Payment to the W address",
-    summary: "The payer sends to the invoice's W address with a token transfer, as another wallet would. The contract is not called. The keeper books it.",
+    summary:
+      "The payer sends to the invoice's W address with a token transfer, as another wallet would. The contract is not called. The keeper (your open dashboard, which watches for deposits to W addresses) books it.",
     path: "W address",
     steps: [
       create("Halden & Oak Studio", "Walkthrough: W-address payment", 5n * XLM),
@@ -159,8 +166,10 @@ export const SCENARIOS: Scenario[] = [
       {
         title: "Keeper books it",
         async run(ctx) {
-          const invoice = await waitForBooking(ctx, current(ctx));
-          return { note: `Booked by merchant. ${summarize(invoice)} Check it in the dashboard's Proof Inspector.`, txs: [] };
+          const { invoice, booking } = await waitForBooking(ctx, current(ctx));
+          // The scenario does not see the keeper's own book transaction, so it shows the transfer that was booked.
+          const txs = booking.txHash ? [{ label: "booked transfer", hash: booking.txHash }] : [];
+          return { note: `Booked by merchant. ${summarize(invoice)} Check it in the dashboard's Proof Inspector.`, txs };
         },
       },
     ],

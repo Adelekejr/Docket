@@ -614,6 +614,11 @@
 .ticksOn .tick {
   transform: none;
 }
+.muxNote {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
 .match {
   display: flex;
   justify-content: space-between;

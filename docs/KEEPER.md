@@ -50,6 +50,10 @@ Other tokens never reach the keeper: the filter is the network token's contract 
 
 The Deposits tab has a "Rescan history" action (from Synced or Failed). It clears the strays list and the gap, then scans again from the contract's deploy ledger, clamped to the RPC window as above. It rebuilds the Unmatched deposits list. Already booked events are dropped as `DuplicateEvent`, so a rescan never double-books.
 
+## Which strays need a decision
+
+The Deposits badge and the dashboard's "Needs a decision" card count only strays that are still returnable: not returned from this dashboard, and no larger than what the contract holds unallocated (`unaccounted`). After a successful `return_stray` from the Deposits page the row stays in the list as "Returned to sender" with the return transaction's hash, and stops counting. This browser remembers returned strays in `localStorage` key `docket:returned:testnet:<contractId>`. A stray returned elsewhere (for example by the Judge Walkthrough) stops counting once `unaccounted` falls below its amount.
+
 ## TTL
 
 Once per record per session, the keeper calls `extend_ttl` for each active invoice (not terminal, or `held > 0`) whose TTL is below the contract's 432,000-ledger threshold. A call above the threshold would change nothing, so it is skipped.
