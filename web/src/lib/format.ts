@@ -22,3 +22,8 @@ export function parseXlm(input: string): bigint | null {
 export function shortKey(key: string, head = 4, tail = 4): string {
   return key.length <= head + tail + 1 ? key : `${key.slice(0, head)}…${key.slice(-tail)}`;
 }
+
+/** A count with its noun: "1 invoice", "0 invoices", "3 invoices". */
+export function plural(n: number, noun: string, many = `${noun}s`): string {
+  return `${n} ${n === 1 ? noun : many}`;
+}

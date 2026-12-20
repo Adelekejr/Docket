@@ -8,7 +8,7 @@ const inter = Inter({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "6
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["500", "700"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
-  title: { default: "Docket", template: "%s · Docket" },
+  title: { default: "Docket: every Stellar invoice gets its own address", template: "%s · Docket" },
   description: "Every Stellar invoice gets its own address. Stellar Testnet.",
   icons: { icon: "/icon.svg" },
 };

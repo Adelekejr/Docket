@@ -1,5 +1,5 @@
 import type { Metrics as M } from "@/lib/invoices";
-import { formatXlm } from "@/lib/format";
+import { formatXlm, plural } from "@/lib/format";
 import { RollingNumber } from "../ui/RollingNumber";
 import { Skeleton } from "../ui/States";
 import d from "./dash.module.css";
@@ -21,12 +21,12 @@ export function Metrics({ m }: { m: M | null }) {
   return (
     <div className={d.mets}>
       <div className={`${d.met} ${d.metInk} ${d.lift}`}>
-        <div className={d.metTop}><span className="label">Reconciled</span><span className="label">{m.reconciledInvoices} invoices</span></div>
+        <div className={d.metTop}><span className="label">Reconciled</span><span className="label">{plural(m.reconciledInvoices, "invoice")}</span></div>
         <div className={d.metVal}><RollingNumber value={formatXlm(m.reconciled)} /> <small>XLM</small></div>
         <p className={d.metNote}>Recorded payments, from bookings</p>
       </div>
       <div className={`${d.met} ${d.card} ${d.lift}`}>
-        <div className={d.metTop}><span className="label">Outstanding</span><span className="label">{m.outstandingInvoices} invoices</span></div>
+        <div className={d.metTop}><span className="label">Outstanding</span><span className="label">{plural(m.outstandingInvoices, "invoice")}</span></div>
         <div className={d.metVal}><RollingNumber value={formatXlm(m.outstanding)} /> <small>XLM</small></div>
         <p className={d.metNote}>Open or short-paid</p>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { HISTORY_GAP } from "@docket/client/keeper/runner";
-import { formatXlm } from "@/lib/format";
+import { formatXlm, plural } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { buttonClass } from "../ui/button";
 import d from "./dash.module.css";
@@ -38,7 +38,7 @@ function BookingBar() {
   return (
     <div className={d.unb} role="status">
       <span>
-        <b>{n} {n === 1 ? "payment" : "payments"} received on-chain (unbooked) · {formatXlm(total)} XLM</b>
+        <b>{plural(n, "payment")} received on-chain (unbooked) · {formatXlm(total)} XLM</b>
         <br />
         <span className="muted" style={{ fontSize: 13.5 }}>
           {keeper.error ?? (merchant?.kind === "judge" ? "Judge Mode books them automatically." : "Sent to invoice addresses. One signature books them all.")}
@@ -46,7 +46,7 @@ function BookingBar() {
       </span>
       {merchant && merchant.kind !== "judge" ? (
         <button type="button" className={buttonClass("ink")} onClick={bookNow} disabled={booking}>
-          {booking ? (merchant.kind === "freighter" ? "Check Freighter…" : "Signing…") : `Book ${n} ${n === 1 ? "payment" : "payments"}`}
+          {booking ? (merchant.kind === "freighter" ? "Check Freighter…" : "Signing…") : `Book ${plural(n, "payment")}`}
         </button>
       ) : null}
     </div>

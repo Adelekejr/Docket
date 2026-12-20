@@ -9,7 +9,7 @@ import { LiveInspect } from "@/components/proof/LiveInspect";
 import judge from "@/components/judge/judge.module.css";
 import styles from "@/components/proof/proof.module.css";
 
-export const metadata: Metadata = { title: "Proof on Testnet · Docket" };
+export const metadata: Metadata = { title: "Proof on Testnet" };
 
 const short = (key: string) => `${key.slice(0, 8)}…${key.slice(-6)}`;
 

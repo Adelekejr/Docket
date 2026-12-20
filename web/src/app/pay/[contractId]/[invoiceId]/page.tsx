@@ -5,7 +5,7 @@ import { PayPage } from "@/components/pay/PayPage";
 import { buttonClass } from "@/components/ui/button";
 import styles from "@/components/pay/pay.module.css";
 
-export const metadata: Metadata = { title: "Pay an invoice · Docket", robots: { index: false } };
+export const metadata: Metadata = { title: "Pay an invoice", robots: { index: false } };
 
 export default async function Page({ params }: { params: Promise<{ contractId: string; invoiceId: string }> }) {
   const { contractId, invoiceId } = await params;

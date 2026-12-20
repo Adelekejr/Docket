@@ -9,6 +9,7 @@ import { SCENARIOS, type Scenario, type ScenarioContext } from "@docket/client/s
 import { buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/States";
 import { plainError } from "@/lib/errors";
+import { plural } from "@/lib/format";
 import { tabPayer } from "@/lib/payer";
 import { useSession } from "@/lib/session";
 import { ExpiredPath } from "./ExpiredPath";
@@ -69,7 +70,7 @@ export function Walkthrough() {
             <span className="label">{String(i + 1).padStart(2, "0")} · {s.path}</span>
             <b>{s.title}</b>
             <span className={styles.itemMeta}>
-              {statusWord(walk, s.id) || `${s.steps.length} steps, live`}
+              {statusWord(walk, s.id) || `${plural(s.steps.length, "step")}, live`}
             </span>
           </button>
         ))}
